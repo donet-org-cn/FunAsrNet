@@ -9,7 +9,11 @@ internal static partial class SpeechShader
         #extension GL_EXT_control_flow_attributes : require
         layout(local_size_x = 8, local_size_y = 8) in;
         layout(set=0,binding=0) readonly buffer Input { float x[]; };
+        #ifdef PACKED_BFLOAT
+        layout(set=0,binding=1) readonly buffer Weight { uint w[]; };
+        #else
         layout(set=0,binding=1) readonly buffer Weight { float w[]; };
+        #endif
         layout(set=0,binding=2) readonly buffer Bias { float bias[]; };
         layout(set=0,binding=3) writeonly buffer Output { float y[]; };
         layout(push_constant) uniform Parameters {
@@ -17,6 +21,14 @@ internal static partial class SpeechShader
             uint batches; uint channels; uint inputLength; uint outLength;
             uint kernel; uint stride; uint dilation; uint padLeft; uint hasBias;
         } p;
+        #ifdef PACKED_BFLOAT
+        float loadWeight(uint index) {
+            uint pair = w[index >> 1];
+            return uintBitsToFloat((index & 1u) == 0u ? pair << 16 : pair & 0xffff0000u);
+        }
+        #else
+        #define loadWeight(index) w[index]
+        #endif
         shared float A[32][33];
         shared float B[32][33];
         float loadA(uint row, uint column) {
@@ -39,7 +51,7 @@ internal static partial class SpeechShader
                 for(uint item=tid;item<1024;item+=64) {
                     uint row=item/32, col=item%32;
                     A[col][row]=loadA(m0+row,k0+col);
-                    B[col][row]=(n0+row<p.N && k0+col<p.K) ? w[(n0+row)*p.K+k0+col] : 0.0;
+                    B[col][row]=(n0+row<p.N && k0+col<p.K) ? loadWeight((n0+row)*p.K+k0+col) : 0.0;
                 }
                 barrier();
                 [[unroll]] for(uint k=0;k<32;k++) {

@@ -17,7 +17,7 @@ public sealed unsafe partial class VulkanFloatBackend
     public bool TryLinearMany(float[] input, int frames, Weight[] weights, out float[][]? outputs)
     {
         outputs = null;
-        if (weights.Length >= 2 && frames > 0 && weights.All(weight => weight.Values is not null && weight.Quantized is null
+        if (weights.Length >= 2 && frames > 0 && weights.All(weight => weight.FloatStorage is not null && weight.Quantized is null
             && !weight.FloatInterleaved && !weight.QuantizedInterleaved && !weight.IsTransient
             && weight.Columns == weights[0].Columns && weight.Columns > 0 && weight.Rows > 0))
         {
@@ -80,17 +80,25 @@ public sealed unsafe partial class VulkanFloatBackend
         int offset = 0;
         foreach (var weight in weights)
         {
+            if (!weight.QuantizedInterleaved)
+            {
+                int values = checked(weight.Rows * columns), scales = checked(weight.Rows * blocks);
+                weight.Quantized.AsSpan(0, values).CopyTo(result.Quantized.AsSpan(offset * columns));
+                weight.Scales.AsSpan(0, scales).CopyTo(result.Scales.AsSpan(offset * blocks));
+                offset += weight.Rows;
+                continue;
+            }
             for (int row = 0; row < weight.Rows; row++)
             {
                 for (int column = 0; column < columns; column++)
                 {
-                    int source = weight.QuantizedInterleaved ? row / 4 * 4 * columns + column / 4 * 16 + row % 4 * 4 + column % 4 : row * columns + column;
+                    int source = row / 4 * 4 * columns + column / 4 * 16 + row % 4 * 4 + column % 4;
                     result.Quantized[(offset + row) * columns + column] = weight.Quantized![source];
                 }
 
                 for (int block = 0; block < blocks; block++)
                 {
-                    int source = weight.QuantizedInterleaved ? row / 4 * 4 * blocks + block * 4 + row % 4 : row * blocks + block;
+                    int source = row / 4 * 4 * blocks + block * 4 + row % 4;
                     result.Scales[(offset + row) * blocks + block] = weight.Scales![source];
                 }
             }

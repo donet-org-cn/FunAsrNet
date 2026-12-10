@@ -1,6 +1,6 @@
 # FunAsrNet
 
-[简体中文](README.md) · English · .NET 10+ · [Release notes](doc/releases/1.0.1.md) · [Apache-2.0](LICENSE)
+[简体中文](README.md) · English · .NET 10+ · [Release notes](doc/releases/1.0.2.md) · [Apache-2.0](LICENSE)
 
 **Mandarin speech recognition, Chinese speech synthesis, and telephony audio for .NET applications, with inference implemented in C# by default.**
 
@@ -38,10 +38,10 @@ TTS currently has no separate pitch, emotion, or voice-cloning API. Polyphonic c
 
 ### Packages and models
 
-Core package: [FunAsrNet](https://www.nuget.org/packages/FunAsrNet/1.0.1). Optional GPU package: [FunAsrNet.Vulkan](https://www.nuget.org/packages/FunAsrNet.Vulkan/1.0.1).
+Install the core package [FunAsrNet](https://www.nuget.org/packages/FunAsrNet/1.0.2) and add [FunAsrNet.Vulkan](https://www.nuget.org/packages/FunAsrNet.Vulkan/1.0.2) for GPU inference.
 
 ```shell
-dotnet add package FunAsrNet --version 1.0.1
+dotnet add package FunAsrNet --version 1.0.2
 ```
 
 Requires .NET 10 or later; correctness regressions have also been run on .NET 11. **Model weights are not included in the NuGet packages.** Prepare weights and assets using the [model manifest and SHA-256 hashes](doc/models.md). See the [precision and export notes](doc/cpu-gpu-original-20261111.md) for original weights.
@@ -67,7 +67,7 @@ Console.WriteLine(result.Text);
 Install the extension package and attach the backend to the instance above before its first inference:
 
 ```shell
-dotnet add package FunAsrNet.Vulkan --version 1.0.1
+dotnet add package FunAsrNet.Vulkan --version 1.0.2
 ```
 
 ```csharp
@@ -96,16 +96,17 @@ See the [TTS documentation](doc/tts.md) for AISHELL3 speaker selection, output f
 
 The tables below use matched runs on the same machine and report warmed-up median times in seconds. **Lower is faster.** Reports retain full conditions and slow samples. Do not combine timings from different dates into a speed ratio.
 
-### Latest matched C++ CPU recheck: 2026-11-11
+### Matched C++ CPU comparison (2026-12-10)
 
-i7-12700, four threads, identical F16/Q8 weights, prompt caching disabled, and 6 measured calls per cell. ASR timing covers the complete transcription call:
+Both implementations ran on an i7-12700 with four threads, the official F16 encoder and Q8_0 decoder, and prompt caching disabled. Each value is the median of six complete transcriptions.
 
 | Input | FunAsrNet CPU | Original C++ CPU |
 |---|---:|---:|
-| 6 seconds | 0.749 | 0.857 |
-| 24-second repeated sample | 2.920 | 3.022 |
+| 4.52 seconds of Mandarin | 0.558 | 0.709 |
+| 7.92 seconds of Mandarin | 0.847 | 1.038 |
+| 20 seconds of Mandarin | 3.606 | 3.912 |
 
-This recheck predates the last kernel optimization round included in this release. Desktop load varied noticeably, and the inputs cover a small sample. These results do not establish a language advantage or recognition accuracy across a broad corpus. Source: [matched C++ recheck](doc/cpu-gpu-original-20261111.md).
+Both implementations returned identical text for all three clips. The current source build took 7.8%–21.3% less time than the pinned C++ CPU reference on these inputs and this machine. [Matched C++ measurements](doc/benchmarks/20261210-precision/cpp-cpu.json) · [Earlier 6- and 24-second comparison](doc/cpu-gpu-original-20261111.md)
 
 ### Latest full matched CPU/GPU native comparison: 2026-10-12 snapshot
 
@@ -120,11 +121,17 @@ i7-12700, RTX 3060, four threads, and 10 measured calls per cell. ASR covers ful
 
 The ASR references are fixed C++ CPU and original-graph CUDA adaptations. TTS uses the same models with ONNX Runtime CPU/CUDA. GPU timings include transfers and synchronization; internal ASR CUDA precision can differ from Vulkan FP32. **In this snapshot, Vulkan and TTS had not reached native-backend performance, and Vulkan TTS was also slower than its own CPU path.** See the [matched-run report](doc/gpu-round7-20261012.md) for initialization, first requests, precision boundaries, and complete data.
 
-### Subsequent optimizations in this release
+### Original-weight performance in 1.0.2 (2026-12-10)
 
-In the latest 24-second sample measurements on 2026-11-11, CPU F16/Q8 and original-weight paths took **2.406 / 6.460 seconds**. The expanded GPU recheck measured **0.865 / 0.980 seconds**, respectively. Against their own controls in that round, observed CPU time decreased by about 4.0% / 8.4% and GPU time by about 7.3% / 10.8%.
+On three Mandarin clips lasting 4.52, 7.92 and 20 seconds, original-weight transcription took **33.2%–44.6% less time on CPU** and **10.5%–18.4% less on RTX 3060 Vulkan** than the previous implementation. On the 20-second clip, CPU time fell from 10.365 to 5.745 seconds and Vulkan time from 1.474 to 1.203 seconds. The Vulkan weight cache fell from 3.09 to 1.98 GiB. With the official F16/Q8 weights, Vulkan time decreased by 4.3%–9.4% and CPU time increased by 0.9%–2.3%.
 
-CPU cells contain 6 calls. GPU cells contain 16 interleaved calls with a 4 GiB weight cache; only that GPU benchmark process was temporarily set to AboveNormal priority. Ordinary desktop batches also showed regressions, and short Q8 inputs were essentially unchanged. Native CUDA and complete TTS models were not rerun in this round, so it does not establish the current native GPU gap. Text and token counts agreed for the same input across 320 measured model calls. See the [latest optimization report](doc/cpu-gpu-round2-20261111.md).
+All 20 matched accuracy checks returned identical text and token sequences. All 544 captured tensors, including the full vocabulary scores at every decoding step, matched bit for bit on the same backend and weights. [Measurement conditions and results](doc/cpu-gpu-precision-20261210.md)
+
+### Performance recorded for 1.0.1
+
+In the 24-second sample measurements on 2026-11-11, CPU F16/Q8 and original-weight paths took **2.406 / 6.460 seconds**. The expanded GPU recheck measured **0.865 / 0.980 seconds**, respectively. Against their own controls in that round, observed CPU time decreased by about 4.0% / 8.4% and GPU time by about 7.3% / 10.8%.
+
+CPU cells contain six calls. GPU cells contain 16 interleaved calls with a 4 GiB weight cache and AboveNormal process priority. Ordinary desktop batches also showed regressions, and short Q8 inputs were essentially unchanged. Text and token counts agreed for the same input across 320 measured calls. The October snapshot covers native CUDA and complete TTS models. [November optimization report](doc/cpu-gpu-round2-20261111.md)
 
 Historical measurements, loading and first requests, ARM64, Native AOT, and raw evidence are collected in the [performance index](doc/performance.md).
 

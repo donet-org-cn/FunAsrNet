@@ -85,8 +85,22 @@ public sealed partial class TensorMath(int threads = 4, bool simd = true)
             throw new ArgumentException($"{w.Name}: input shape mismatch");
         }
 
+        if (Simd && Optimized && FloatBackend is null && System.Runtime.Intrinsics.X86.Avx2.IsSupported
+            && System.Runtime.Intrinsics.X86.Fma.IsSupported && w.BfloatWords is { } words
+            && w.Shape.Length == 2 && (long)n * m == words.Length
+            && (long)frames * n == input.Length && n >= 16 && n % 8 == 0 && m > 0 && m % 4 == 0 && bias is null)
+        {
+            if (frames == 1 && Environment.GetEnvironmentVariable("FUNASRNET_FLOAT_ROWS4") != "0")
+            {
+                return DecoderVector(input, w, words);
+            }
+            if (frames > 0 && Environment.GetEnvironmentVariable("FUNASRNET_LEGACY_KERNELS") != "1")
+            {
+                return BfloatPrefill(input, frames, w, words);
+            }
+        }
         float[] output = TensorWorkspace.Allocate(frames * m);
-        if (w.Values is not null && FloatBackend?.TryLinear(input, frames, w, bias, output) == true)
+        if (FloatBackend is { } backend && w.FloatStorage is not null && backend.TryLinear(input, frames, w, bias, output))
         {
             // 后端负责完整计算与同步，Q8 路径不经此分支。
         }
@@ -195,7 +209,7 @@ public sealed partial class TensorMath(int threads = 4, bool simd = true)
                 });
         }
 
-        LinearMeasured?.Invoke($"{(w.Values is null ? "Q8" : "F32")} {frames}x{n}x{m} {w.Name}", System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+        LinearMeasured?.Invoke($"{(w.FloatStorage is null ? "Q8" : "F32")} {frames}x{n}x{m} {w.Name}", System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds);
         return output;
     }
 

@@ -1,0 +1,54 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using FunAsrNet;
+using FunAsrNet.Vulkan;
+
+var (root, precision, backend, mode) = (args[0], args[1], args[2], args[3]);
+var cpu = Process.GetCurrentProcess();
+if (OperatingSystem.IsWindows()) cpu.ProcessorAffinity = 0x55;
+var json = new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+void Emit(object value) => Console.WriteLine(JsonSerializer.Serialize(value, json));
+string modelDir = Path.Combine(root, precision == "original" ? "original" : "weights");
+string encoderFile = precision == "original" ? "funasr-encoder-original-f32.gguf" : "funasr-encoder-f16.gguf";
+string decoderFile = precision == "original" ? "qwen3-original-f32.gguf" : "qwen3-0.6b-q8_0.gguf";
+long start = Stopwatch.GetTimestamp();
+var engine = new FunAsr(Path.Combine(modelDir, encoderFile), Path.Combine(modelDir, decoderFile), 4) { CachePrompt = mode == "trace-cache" };
+using var gpu = backend == "gpu" ? new VulkanFloatBackend(4L * 1024 * 1024 * 1024) : null;
+engine.FloatBackend = gpu;
+Emit(new { kind = "load", precision, backend, runtime = Environment.Version.ToString(), seconds = Stopwatch.GetElapsedTime(start).TotalSeconds, promptCache = engine.CachePrompt });
+var samples = args.Skip(5).ToDictionary(name => name, name => MemoryMarshal.Cast<byte, float>(File.ReadAllBytes(Path.Combine(root, "samples", name + ".f32"))).ToArray());
+if (mode.StartsWith("trace"))
+{
+    foreach (var (sample, pcm) in samples)
+    {
+        var traces = new List<object>();
+        var tokens = new List<int>();
+        engine.Trace = (name, values) =>
+        {
+            traces.Add(new { name, n = values.Length, sha256 = Convert.ToHexString(SHA256.HashData(MemoryMarshal.AsBytes(values.AsSpan()))) });
+            if (name == "logits") tokens.Add(QwenDecoder.Greedy(values));
+        };
+        var result = engine.Transcribe(pcm, 128);
+        Emit(new { kind = "trace", sample, result.Text, result.GeneratedTokens, tokens, traces });
+    }
+}
+else
+{
+    int count = int.Parse(args[4]);
+    for (int i = 0; i < count + 1; i++)
+    {
+        foreach (var pair in (i % 2 == 0 ? samples.AsEnumerable() : samples.Reverse()))
+        {
+            long ts = Stopwatch.GetTimestamp();
+            var result = engine.Transcribe(pair.Value, 128);
+            double seconds = Stopwatch.GetElapsedTime(ts).TotalSeconds;
+            Emit(new { kind = "asr", sample = pair.Key, audioSeconds = pair.Value.Length / 16000.0,
+                warmup = i == 0, seconds, result.EncoderSeconds, result.PrefillSeconds, result.GenerationSeconds,
+                result.Text, result.GeneratedTokens, managedBytes = GC.GetTotalMemory(false), peakRssBytes = cpu.PeakWorkingSet64 });
+        }
+    }
+}
+if (gpu != null) Emit(gpu.Statistics());

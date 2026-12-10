@@ -1,0 +1,808 @@
+{
+  "baselineCommit": "eba6b3b82fa63a15d7e3b5cd54e9a3e982a41996",
+  "conditions": {
+    "runtime": "10.0.15",
+    "sdk": "10.0.204",
+    "CPU": "Intel Core i7-12700",
+    "GPU": "NVIDIA GeForce RTX 3060, 12 GiB, driver 610.88",
+    "threads": 4,
+    "affinity": "0x55",
+    "vulkanWeightCacheGiB": 4,
+    "promptCache": false,
+    "maxTokens": 128,
+    "schedule": "One process at a time. Per model/backend: before, after, after, before. Each process loads once, warms each sample once and runs each sample four more times. Sample order alternates each pass and is mirrored in the second pair.",
+    "performanceUnit": "seconds per complete Transcribe call, median; excludes model loading, WAV I/O and trace hashing",
+    "samples": {
+      "asr_example": {
+        "sha256_f32": "0de3875ae12ba4e2d09fb2f6d45cca559853a276d3ea57e77cedd033b0bcf250",
+        "seconds": 4.5226875
+      },
+      "asr_example_hotword": {
+        "sha256_f32": "3d3418465c18dcbb112309441f134dde3b718377cac78c91120a9f0096793f26",
+        "seconds": 7.9249375
+      },
+      "speech-20s": {
+        "sha256_f32": "e334bb27315a7c918562707e2da49ed001a601286b0ded830452b34e7a601bf1",
+        "seconds": 20.0
+      }
+    },
+    "assemblies": {
+      "before": {
+        "FunAsrNet.dll": "4e009df75bae73d82222aecd9079eb8773013c2663df4d9971e78a81f298e169",
+        "FunAsrNet.Vulkan.dll": "16434bde532e9501078f00c7e1a56c2a5289c47f0e3bbc5529686ca00898ad00",
+        "Runner.dll": "2fb8c0d5cd73c9b6eccb88e0b6d9bcb6fc122f7f7e5794d1dcfc6b0aa915766a"
+      },
+      "after": {
+        "FunAsrNet.dll": "67fde0180d20e5452df85abfc8cf99b6b92ebd4abe1fed1e5ae74838242b8d48",
+        "FunAsrNet.Vulkan.dll": "2c4f9d255d437f5cfc46e6075027b86208cf8bbc6551f89e16750c862426251e",
+        "Runner.dll": "2fb8c0d5cd73c9b6eccb88e0b6d9bcb6fc122f7f7e5794d1dcfc6b0aa915766a"
+      }
+    }
+  },
+  "formalCalls": 192,
+  "warmups": 48,
+  "results": [
+    {
+      "precision": "q8",
+      "backend": "cpu",
+      "sample": "asr_example",
+      "before": {
+        "formalCalls": 8,
+        "seconds": [
+          0.5645822,
+          0.5615051,
+          0.5598696,
+          0.5674113,
+          0.5514207,
+          0.5514795,
+          0.5587505,
+          0.5704536
+        ],
+        "median": 0.560687,
+        "encoderMedian": 0.123675,
+        "prefillMedian": 0.084524,
+        "generationMedian": 0.351863
+      },
+      "after": {
+        "formalCalls": 8,
+        "seconds": [
+          0.5533036,
+          0.5558975,
+          0.5678319,
+          0.5730822,
+          0.5896108,
+          0.5567377,
+          0.5762002,
+          0.5796063
+        ],
+        "median": 0.570457,
+        "encoderMedian": 0.127822,
+        "prefillMedian": 0.085685,
+        "generationMedian": 0.35073
+      },
+      "text": "欢迎大家来到魔搭社区进行体验。",
+      "tokens": 8,
+      "elapsedReductionPercent": -1.7
+    },
+    {
+      "precision": "q8",
+      "backend": "cpu",
+      "sample": "asr_example_hotword",
+      "before": {
+        "formalCalls": 8,
+        "seconds": [
+          0.8138884,
+          0.8269983,
+          0.8369399,
+          0.8051375,
+          0.8522234,
+          0.8402702,
+          0.8213294,
+          0.8216146
+        ],
+        "median": 0.824306,
+        "encoderMedian": 0.207156,
+        "prefillMedian": 0.094656,
+        "generationMedian": 0.524825
+      },
+      "after": {
+        "formalCalls": 8,
+        "seconds": [
+          0.8467888,
+          0.850632,
+          0.8496535,
+          0.8502771,
+          0.8402385,
+          0.8201715,
+          0.8234066,
+          0.8283384
+        ],
+        "median": 0.843514,
+        "encoderMedian": 0.213543,
+        "prefillMedian": 0.097341,
+        "generationMedian": 0.528243
+      },
+      "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+      "tokens": 12,
+      "elapsedReductionPercent": -2.3
+    },
+    {
+      "precision": "q8",
+      "backend": "cpu",
+      "sample": "speech-20s",
+      "before": {
+        "formalCalls": 8,
+        "seconds": [
+          3.490499,
+          3.5185418,
+          3.5038881,
+          3.9103427,
+          3.4902922,
+          3.4931357,
+          3.615637,
+          3.4933699
+        ],
+        "median": 3.498629,
+        "encoderMedian": 0.560603,
+        "prefillMedian": 0.152184,
+        "generationMedian": 2.786735
+      },
+      "after": {
+        "formalCalls": 8,
+        "seconds": [
+          3.5585327,
+          3.5319894,
+          3.486964,
+          3.5300095,
+          3.5887797,
+          3.5180154,
+          3.4981067,
+          3.5413856
+        ],
+        "median": 3.530999,
+        "encoderMedian": 0.576884,
+        "prefillMedian": 0.156421,
+        "generationMedian": 2.790717
+      },
+      "text": "试错的过程很简单，而今特别是今天报名仓学卡的同学，你们可以听到后面的有专门的活动课，他会大大降低你的试错成本。其实你也可以过来听课，为什么你自己写嘛？我写今天写五个点，我就试试试验一下，发现这五个点不行。",
+      "tokens": 62,
+      "elapsedReductionPercent": -0.9
+    },
+    {
+      "precision": "q8",
+      "backend": "gpu",
+      "sample": "asr_example",
+      "before": {
+        "formalCalls": 8,
+        "seconds": [
+          0.2851516,
+          0.2640274,
+          0.2804217,
+          0.2700413,
+          0.3170217,
+          0.2756284,
+          0.2850885,
+          0.2449452
+        ],
+        "median": 0.278025,
+        "encoderMedian": 0.119599,
+        "prefillMedian": 0.078724,
+        "generationMedian": 0.07426
+      },
+      "after": {
+        "formalCalls": 8,
+        "seconds": [
+          0.2670322,
+          0.3090945,
+          0.2458931,
+          0.2439838,
+          0.2608254,
+          0.2646911,
+          0.2858096,
+          0.2425795
+        ],
+        "median": 0.262758,
+        "encoderMedian": 0.108418,
+        "prefillMedian": 0.069279,
+        "generationMedian": 0.074708
+      },
+      "text": "欢迎大家来到魔搭社区进行体验。",
+      "tokens": 8,
+      "elapsedReductionPercent": 5.5
+    },
+    {
+      "precision": "q8",
+      "backend": "gpu",
+      "sample": "asr_example_hotword",
+      "before": {
+        "formalCalls": 8,
+        "seconds": [
+          0.3358013,
+          0.3576561,
+          0.3343123,
+          0.3837453,
+          0.3328374,
+          0.3446076,
+          0.4723764,
+          0.4552333
+        ],
+        "median": 0.351132,
+        "encoderMedian": 0.149632,
+        "prefillMedian": 0.092468,
+        "generationMedian": 0.114074
+      },
+      "after": {
+        "formalCalls": 8,
+        "seconds": [
+          0.4508499,
+          0.3365014,
+          0.3274415,
+          0.3318322,
+          0.3922886,
+          0.3359082,
+          0.3349909,
+          0.3633018
+        ],
+        "median": 0.336205,
+        "encoderMedian": 0.138396,
+        "prefillMedian": 0.08544,
+        "generationMedian": 0.112986
+      },
+      "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+      "tokens": 12,
+      "elapsedReductionPercent": 4.3
+    },
+    {
+      "precision": "q8",
+      "backend": "gpu",
+      "sample": "speech-20s",
+      "before": {
+        "formalCalls": 8,
+        "seconds": [
+          1.1370074,
+          1.2787566,
+          1.1959982,
+          1.1628132,
+          1.1566908,
+          1.1384843,
+          1.2466071,
+          1.3293755
+        ],
+        "median": 1.179406,
+        "encoderMedian": 0.315622,
+        "prefillMedian": 0.21901,
+        "generationMedian": 0.64709
+      },
+      "after": {
+        "formalCalls": 8,
+        "seconds": [
+          1.1432916,
+          1.035659,
+          1.067762,
+          1.0678292,
+          1.1200772,
+          1.2228186,
+          1.0691119,
+          1.0393838
+        ],
+        "median": 1.068471,
+        "encoderMedian": 0.286625,
+        "prefillMedian": 0.149206,
+        "generationMedian": 0.634713
+      },
+      "text": "试错的过程很简单，而今特别是今天报名仓学卡的同学，你们可以听到后面的有专门的活动课，他会大大降低你的试错成本。其实你也可以过来听课，为什么你自己写嘛？我写今天写五个点，我就试试试验一下，发现这五个点不行。",
+      "tokens": 62,
+      "elapsedReductionPercent": 9.4
+    },
+    {
+      "precision": "original",
+      "backend": "cpu",
+      "sample": "asr_example",
+      "before": {
+        "formalCalls": 8,
+        "seconds": [
+          1.5069418,
+          1.4849361,
+          1.4778158,
+          1.4831146,
+          1.6083491,
+          1.5063239,
+          1.4965762,
+          1.5179199
+        ],
+        "median": 1.50145,
+        "encoderMedian": 0.122632,
+        "prefillMedian": 0.179732,
+        "generationMedian": 1.194864
+      },
+      "after": {
+        "formalCalls": 8,
+        "seconds": [
+          0.9962373,
+          0.9988133,
+          0.98564,
+          1.3968966,
+          0.9978608,
+          1.0075396,
+          1.0304408,
+          1.0304676
+        ],
+        "median": 1.003176,
+        "encoderMedian": 0.127584,
+        "prefillMedian": 0.265574,
+        "generationMedian": 0.617238
+      },
+      "text": "欢迎大家来到魔搭社区进行体验。",
+      "tokens": 8,
+      "elapsedReductionPercent": 33.2
+    },
+    {
+      "precision": "original",
+      "backend": "cpu",
+      "sample": "asr_example_hotword",
+      "before": {
+        "formalCalls": 8,
+        "seconds": [
+          2.1483577,
+          2.180423,
+          2.3895101,
+          2.3355482,
+          2.2618166,
+          2.2002047,
+          2.2060033,
+          2.2829709
+        ],
+        "median": 2.23391,
+        "encoderMedian": 0.210414,
+        "prefillMedian": 0.185675,
+        "generationMedian": 1.816828
+      },
+      "after": {
+        "formalCalls": 8,
+        "seconds": [
+          1.3943698,
+          1.4149696,
+          1.437142,
+          1.4182531,
+          1.4411879,
+          1.392336,
+          1.3915916,
+          1.399848
+        ],
+        "median": 1.407409,
+        "encoderMedian": 0.217005,
+        "prefillMedian": 0.270071,
+        "generationMedian": 0.93114
+      },
+      "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+      "tokens": 12,
+      "elapsedReductionPercent": 37.0
+    },
+    {
+      "precision": "original",
+      "backend": "cpu",
+      "sample": "speech-20s",
+      "before": {
+        "formalCalls": 8,
+        "seconds": [
+          10.1429248,
+          10.4266347,
+          10.2382584,
+          10.4080266,
+          10.5125306,
+          10.489562,
+          10.3212087,
+          10.2024852
+        ],
+        "median": 10.364618,
+        "encoderMedian": 0.576988,
+        "prefillMedian": 0.235974,
+        "generationMedian": 9.459446
+      },
+      "after": {
+        "formalCalls": 8,
+        "seconds": [
+          5.7396115,
+          5.7865288,
+          5.9475341,
+          6.2998689,
+          5.7289677,
+          5.7266401,
+          5.7504252,
+          5.7101978
+        ],
+        "median": 5.745018,
+        "encoderMedian": 0.579521,
+        "prefillMedian": 0.332769,
+        "generationMedian": 4.824789
+      },
+      "text": "试错的过程很简单，而今特别是今天报名仓学卡的同学，你们可以听到后面的有专门的活动课，他会大大降低你的试错成本。其实你也可以过来听课，为什么你自己写嘛？我写今天写五个点，我就试试试验一下，发现这五个点不行。",
+      "tokens": 62,
+      "elapsedReductionPercent": 44.6
+    },
+    {
+      "precision": "original",
+      "backend": "gpu",
+      "sample": "asr_example",
+      "before": {
+        "formalCalls": 8,
+        "seconds": [
+          0.3118607,
+          0.3234099,
+          0.3048858,
+          0.3246381,
+          0.3271991,
+          0.3568509,
+          0.3376436,
+          0.3184835
+        ],
+        "median": 0.324024,
+        "encoderMedian": 0.107583,
+        "prefillMedian": 0.086965,
+        "generationMedian": 0.121211
+      },
+      "after": {
+        "formalCalls": 8,
+        "seconds": [
+          0.285779,
+          0.2939577,
+          0.2643292,
+          0.2972752,
+          0.3105725,
+          0.2731607,
+          0.2729181,
+          0.3566135
+        ],
+        "median": 0.289868,
+        "encoderMedian": 0.121309,
+        "prefillMedian": 0.081271,
+        "generationMedian": 0.084925
+      },
+      "text": "欢迎大家来到魔搭社区进行体验。",
+      "tokens": 8,
+      "elapsedReductionPercent": 10.5
+    },
+    {
+      "precision": "original",
+      "backend": "gpu",
+      "sample": "asr_example_hotword",
+      "before": {
+        "formalCalls": 8,
+        "seconds": [
+          0.4160867,
+          0.4256763,
+          0.4741767,
+          0.411732,
+          0.4230391,
+          0.4011867,
+          0.4611321,
+          0.4057208
+        ],
+        "median": 0.419563,
+        "encoderMedian": 0.146109,
+        "prefillMedian": 0.085659,
+        "generationMedian": 0.181756
+      },
+      "after": {
+        "formalCalls": 8,
+        "seconds": [
+          0.3421884,
+          0.3717826,
+          0.3803818,
+          0.3464744,
+          0.3708399,
+          0.4252057,
+          0.3564282,
+          0.4704877
+        ],
+        "median": 0.371311,
+        "encoderMedian": 0.145592,
+        "prefillMedian": 0.092736,
+        "generationMedian": 0.129655
+      },
+      "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+      "tokens": 12,
+      "elapsedReductionPercent": 11.5
+    },
+    {
+      "precision": "original",
+      "backend": "gpu",
+      "sample": "speech-20s",
+      "before": {
+        "formalCalls": 8,
+        "seconds": [
+          1.5959084,
+          1.4741054,
+          1.5297938,
+          1.4198482,
+          1.4205635,
+          1.4866322,
+          1.4730687,
+          1.4383363
+        ],
+        "median": 1.473587,
+        "encoderMedian": 0.357583,
+        "prefillMedian": 0.126654,
+        "generationMedian": 0.99927
+      },
+      "after": {
+        "formalCalls": 8,
+        "seconds": [
+          1.1261419,
+          1.1360525,
+          1.1595984,
+          1.1963193,
+          1.2093523,
+          1.2915995,
+          1.2482424,
+          1.2124343
+        ],
+        "median": 1.202836,
+        "encoderMedian": 0.324703,
+        "prefillMedian": 0.143708,
+        "generationMedian": 0.715403
+      },
+      "text": "试错的过程很简单，而今特别是今天报名仓学卡的同学，你们可以听到后面的有专门的活动课，他会大大降低你的试错成本。其实你也可以过来听课，为什么你自己写嘛？我写今天写五个点，我就试试试验一下，发现这五个点不行。",
+      "tokens": 62,
+      "elapsedReductionPercent": 18.4
+    }
+  ],
+  "loadAndFirstCall": [
+    {
+      "precision": "q8",
+      "backend": "cpu",
+      "before": {
+        "loadSeconds": [
+          0.7903576,
+          0.7455017
+        ],
+        "firstCallSeconds": [
+          0.6886786,
+          3.6045743
+        ],
+        "firstInput": [
+          "asr_example",
+          "speech-20s"
+        ]
+      },
+      "after": {
+        "loadSeconds": [
+          0.7697394,
+          0.7814576
+        ],
+        "firstCallSeconds": [
+          0.6931171,
+          3.6795438
+        ],
+        "firstInput": [
+          "asr_example",
+          "speech-20s"
+        ]
+      }
+    },
+    {
+      "precision": "q8",
+      "backend": "gpu",
+      "before": {
+        "loadSeconds": [
+          0.9901433,
+          0.9161771
+        ],
+        "firstCallSeconds": [
+          2.3996675,
+          3.3364402
+        ],
+        "firstInput": [
+          "asr_example",
+          "speech-20s"
+        ]
+      },
+      "after": {
+        "loadSeconds": [
+          1.0271602,
+          1.1507551
+        ],
+        "firstCallSeconds": [
+          2.2497575,
+          3.2732351
+        ],
+        "firstInput": [
+          "asr_example",
+          "speech-20s"
+        ]
+      }
+    },
+    {
+      "precision": "original",
+      "backend": "cpu",
+      "before": {
+        "loadSeconds": [
+          1.6201711,
+          1.6369624
+        ],
+        "firstCallSeconds": [
+          1.7774214,
+          10.2799821
+        ],
+        "firstInput": [
+          "asr_example",
+          "speech-20s"
+        ]
+      },
+      "after": {
+        "loadSeconds": [
+          1.4451529,
+          1.6479157
+        ],
+        "firstCallSeconds": [
+          1.1048822,
+          6.2237051
+        ],
+        "firstInput": [
+          "asr_example",
+          "speech-20s"
+        ]
+      }
+    },
+    {
+      "precision": "original",
+      "backend": "gpu",
+      "before": {
+        "loadSeconds": [
+          1.7875412,
+          1.8982183
+        ],
+        "firstCallSeconds": [
+          3.2725124,
+          4.3979762
+        ],
+        "firstInput": [
+          "asr_example",
+          "speech-20s"
+        ]
+      },
+      "after": {
+        "loadSeconds": [
+          1.6246223,
+          1.6027164
+        ],
+        "firstCallSeconds": [
+          2.5408793,
+          3.2032001
+        ],
+        "firstInput": [
+          "asr_example",
+          "speech-20s"
+        ]
+      }
+    }
+  ],
+  "models": {
+    "f16Encoder": "f92f91d01a24fbed6c863495b2ee8c6a6788144a02858b75743f0946668de8a2",
+    "q8Decoder": "819f385dc0e035dccc3d9e7edaf6b7b044b8ba7ace63cbcbf84c7e397eecbf27",
+    "originalCheckpoint": "81fec8616083c69377f3ceef36aba3655660ee0ca69a5d4a1e9810cd340ca499",
+    "exportedFP32": {
+      "funasr-encoder-original-f32.gguf": "a19cce265483f3894772c2693f42a120458ed0299acec7bca205443ce8c590b9",
+      "qwen3-original-f32.gguf": "e4645110a9e860eb3d0e340cf57ad20274e434feb37ae5a8f9d560c2a109f9e5"
+    }
+  },
+  "originalWeightMemory": {
+    "cpu": {
+      "before": [
+        {
+          "backend": "cpu",
+          "stage": "empty",
+          "managedBytes": 557688,
+          "workingSetBytes": 26431488,
+          "peakWorkingSetBytes": 26431488
+        },
+        {
+          "backend": "cpu",
+          "stage": "loaded",
+          "managedBytes": 4042364400,
+          "workingSetBytes": 4024401920,
+          "peakWorkingSetBytes": 4031836160
+        },
+        {
+          "backend": "cpu",
+          "stage": "afterFirstCall",
+          "managedBytes": 4052049096,
+          "workingSetBytes": 4044513280,
+          "peakWorkingSetBytes": 4044582912
+        }
+      ],
+      "after": [
+        {
+          "backend": "cpu",
+          "stage": "empty",
+          "managedBytes": 557672,
+          "workingSetBytes": 26390528,
+          "peakWorkingSetBytes": 26390528
+        },
+        {
+          "backend": "cpu",
+          "stage": "loaded",
+          "managedBytes": 2850540976,
+          "workingSetBytes": 2837000192,
+          "peakWorkingSetBytes": 2840064000
+        },
+        {
+          "backend": "cpu",
+          "stage": "afterFirstCall",
+          "managedBytes": 2889582896,
+          "workingSetBytes": 2877628416,
+          "peakWorkingSetBytes": 2877710336
+        }
+      ]
+    },
+    "gpu": {
+      "before": [
+        {
+          "backend": "gpu",
+          "stage": "empty",
+          "managedBytes": 557688,
+          "workingSetBytes": 26345472,
+          "peakWorkingSetBytes": 26345472
+        },
+        {
+          "backend": "gpu",
+          "stage": "loaded",
+          "managedBytes": 4042377424,
+          "workingSetBytes": 4169932800,
+          "peakWorkingSetBytes": 4187480064
+        },
+        {
+          "backend": "gpu",
+          "stage": "afterFirstCall",
+          "managedBytes": 4101218616,
+          "workingSetBytes": 4252106752,
+          "peakWorkingSetBytes": 4876029952
+        }
+      ],
+      "after": [
+        {
+          "backend": "gpu",
+          "stage": "empty",
+          "managedBytes": 557672,
+          "workingSetBytes": 26304512,
+          "peakWorkingSetBytes": 26304512
+        },
+        {
+          "backend": "gpu",
+          "stage": "loaded",
+          "managedBytes": 2850547248,
+          "workingSetBytes": 2942627840,
+          "peakWorkingSetBytes": 2945691648
+        },
+        {
+          "backend": "gpu",
+          "stage": "afterFirstCall",
+          "managedBytes": 2884226872,
+          "workingSetBytes": 3007918080,
+          "peakWorkingSetBytes": 3327520768
+        }
+      ]
+    }
+  },
+  "originalWeightGpuCacheBytes": {
+    "before": 3316713476,
+    "after": 2124744708
+  },
+  "checks": {
+    "default": "PASS 9554678 checks; ARM NEON=False, SDOT=False; runtime=10.0.15",
+    "net11": "PASS 9554678 checks; ARM NEON=False, SDOT=False; runtime=11.0.0",
+    "no-vnni": "PASS 9554678 checks; ARM NEON=False, SDOT=False; runtime=10.0.15",
+    "scalar": "PASS 9179916 checks; ARM NEON=False, SDOT=False; runtime=10.0.15"
+  },
+  "gpuChecks": {
+    "default": 1492288,
+    "net11": 1492288,
+    "no-intdot": 1492288
+  },
+  "traceVerification": {
+    "pairs": 20,
+    "matchingFloat32Values": 74990144,
+    "matchingTensorSnapshots": 544,
+    "matchingGreedyLogits": 428
+  }
+}

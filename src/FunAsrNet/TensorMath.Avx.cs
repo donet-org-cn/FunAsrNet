@@ -22,8 +22,9 @@ public sealed partial class TensorMath
         {
             throw new ArgumentException("Invalid row-major Q8 dimensions");
         }
+        bool singleVnni = frames == 1 && AvxVnni.IsSupported;
         var q = ArrayPool<sbyte>.Shared.Rent(Math.Max(1, input.Length));
-        var scales = ArrayPool<float>.Shared.Rent(Math.Max(1, input.Length / 32));
+        var scales = ArrayPool<float>.Shared.Rent(Math.Max(1, input.Length / 32 + (singleVnni ? blocks : 0)));
         try
         {
             Quantize(input, q.AsSpan(0, input.Length), scales.AsSpan(0, input.Length / 32));
@@ -43,7 +44,11 @@ public sealed partial class TensorMath
             }
             if (frames == 1 && Environment.GetEnvironmentVariable("FUNASRNET_Q8_ROWS4") != "0")
             {
-                QuantizedRows4Avx(q, scales, w, bias, output);
+                if (singleVnni)
+                {
+                    PrepareSingleVnniOffsets(q, scales, blocks);
+                }
+                For((m + 15) / 16, task => QuantizedRows4Avx(q, scales, w, bias, output, task * 16, Math.Min(m, (task + 1) * 16), singleVnni ? blocks : -1));
                 return;
             }
             For((m + 15) / 16, block =>

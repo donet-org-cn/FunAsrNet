@@ -1,6 +1,6 @@
 # FunAsrNet
 
-简体中文 · [English](README.en.md) · .NET 10+ · [发布说明](doc/releases/1.0.1.md) · [Apache-2.0](LICENSE)
+简体中文 · [English](README.en.md) · .NET 10+ · [发布说明](doc/releases/1.0.2.md) · [Apache-2.0](LICENSE)
 
 **在 .NET 应用中使用普通话识别、中文语音合成和电话音频处理，默认推理由纯 C# 完成。**
 
@@ -38,10 +38,10 @@ TTS 暂无独立音高、情绪或声音克隆接口。多音字、人名、真�
 
 ### 安装与模型
 
-核心包：[FunAsrNet](https://www.nuget.org/packages/FunAsrNet/1.0.1)。可选 GPU 包：[FunAsrNet.Vulkan](https://www.nuget.org/packages/FunAsrNet.Vulkan/1.0.1)。
+安装核心包 [FunAsrNet](https://www.nuget.org/packages/FunAsrNet/1.0.2)，使用 GPU 时再安装 [FunAsrNet.Vulkan](https://www.nuget.org/packages/FunAsrNet.Vulkan/1.0.2)。
 
 ```shell
-dotnet add package FunAsrNet --version 1.0.1
+dotnet add package FunAsrNet --version 1.0.2
 ```
 
 最低运行时为 .NET 10，已做 .NET 11 正确性回归。**模型不包含在 NuGet 包内。** 按[模型清单与 SHA-256](doc/models.md)准备权重和资产；原始权重导出见[精度与转换说明](doc/cpu-gpu-original-20261111.md)。
@@ -67,7 +67,7 @@ Console.WriteLine(result.Text);
 安装扩展包，并在首次推理前为上面的实例设置后端：
 
 ```shell
-dotnet add package FunAsrNet.Vulkan --version 1.0.1
+dotnet add package FunAsrNet.Vulkan --version 1.0.2
 ```
 
 ```csharp
@@ -96,16 +96,17 @@ AISHELL3 多发音人配置、输出格式及参数见 [TTS 文档](doc/tts.md)�
 
 以下为同机、同批、预热后测量，单位秒、中位数，**越小越快**。完整条件和所有慢样本均保留在报告中，不能跨日期拼接速度比。
 
-### 最近一次 C++ CPU 同批复核：2026-11-11
+### C++ CPU 同批复核（2026-12-10）
 
-i7-12700、四线程、相同 F16/Q8 权重、关闭提示词缓存，每格 6 次正式调用。ASR 计完整转写：
+i7-12700，四线程，官方 F16 编码器和 Q8_0 解码器，关闭提示词缓存。每格为 6 次完整转写的中位数。
 
 | 输入 | FunAsrNet CPU | 原版 C++ CPU |
 |---|---:|---:|
-| 6 秒 | 0.749 | 0.857 |
-| 24 秒重复样本 | 2.920 | 3.022 |
+| 4.52 秒普通话 | 0.558 | 0.709 |
+| 7.92 秒普通话 | 0.847 | 1.038 |
+| 20 秒普通话 | 3.606 | 3.912 |
 
-这组复核在本版最后一轮内核优化之前完成。桌面负载有明显波动，样本范围有限；结果不代表语言优势或广泛语料识别率。来源：[同批 C++ 复核](doc/cpu-gpu-original-20261111.md)。
+三段音频的转写文本逐字一致。本次源码构建比固定 C++ CPU 参考耗时少 7.8%–21.3%，适用范围为这台机器和这三段输入。[同批 C++ 测量](doc/benchmarks/20261210-precision/cpp-cpu.json) · [此前 6 秒及 24 秒对照](doc/cpu-gpu-original-20261111.md)
 
 ### 最近完整 CPU/GPU 原版对照快照：2026-10-12
 
@@ -120,11 +121,17 @@ i7-12700、RTX 3060、四线程，每格 10 次正式调用。ASR 为完整转�
 
 ASR 原版为固定 C++ CPU / 原计算图 CUDA 适配，TTS 原版为同模型 ONNX Runtime CPU / CUDA。GPU 时间包含传输与同步；ASR CUDA 的内部计算精度可能与 Vulkan FP32 不同。**该快照中 Vulkan 与 TTS 尚未追平原生后端，TTS 的 Vulkan 也慢于自身 CPU。** 初始化、首次请求、精度范围和完整数据见[同轮报告](doc/gpu-round7-20261012.md)。
 
-### 本版后续优化
+### 1.0.2 的原始权重性能（2026-12-10）
 
-2026-11-11 的最新 24 秒样本中，CPU F16/Q8、原始权重路径分别为 **2.406 / 6.460 秒**；GPU 扩大样本复核分别为 **0.865 / 0.980 秒**。相对该轮各自对照，CPU 耗时观察值减少约 4.0% / 8.4%，GPU 减少约 7.3% / 10.8%。
+在 4.52、7.92、20 秒三段普通话上，原始权重的 CPU 转写耗时比此前实现少 **33.2%–44.6%**，RTX 3060 Vulkan 少 **10.5%–18.4%**。20 秒输入分别从 10.365 降至 5.745 秒、从 1.474 降至 1.203 秒，Vulkan 权重缓存从 3.09 降至 1.98 GiB。官方 F16/Q8 配置的 Vulkan 耗时减少 4.3%–9.4%，CPU 增加 0.9%–2.3%。
 
-CPU 每格 6 次，GPU 每格 16 次交替复核、4 GiB 权重缓存，且仅将 GPU 基准进程临时设为 AboveNormal 优先级。普通桌面批次仍有反向波动，Q8 短句基本持平；本轮未重跑原生 CUDA 或 TTS 完整模型，不能据此给出最新原生 GPU 差距。320 次正式模型调用中，同一输入文本和 token 数一致。详见[最新优化报告](doc/cpu-gpu-round2-20261111.md)。
+在相同权重与后端下，20 组精度对照的转写、token 序列和 544 个张量快照逐位一致，包含每个解码步骤的完整词表分数。[完整报告与测量条件](doc/cpu-gpu-precision-20261210.md)
+
+### 1.0.1 的性能记录
+
+2026-11-11 的 24 秒样本中，CPU F16/Q8 和原始权重路径分别为 **2.406 / 6.460 秒**，GPU 扩大样本复核分别为 **0.865 / 0.980 秒**。相对该轮各自对照，CPU 耗时观察值减少约 4.0% / 8.4%，GPU 减少约 7.3% / 10.8%。
+
+CPU 每格 6 次，GPU 每格 16 次交替复核，4 GiB 权重缓存，GPU 基准进程使用 AboveNormal 优先级。普通桌面批次有反向波动，Q8 短句基本持平。320 次正式模型调用中，同一输入文本和 token 数一致。原生 CUDA 与 TTS 完整模型的对照见 10 月记录。[11 月优化报告](doc/cpu-gpu-round2-20261111.md)
 
 全部历史记录、加载与首次请求、ARM64、Native AOT 和原始证据统一见[性能索引](doc/performance.md)。
 

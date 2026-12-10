@@ -15,7 +15,11 @@ internal static partial class FloatVectorShader
         #endif
         layout(local_size_x=128) in;
         layout(set=0,binding=0) readonly buffer Input { float x[]; };
+        #ifdef PACKED_BFLOAT
+        layout(set=0,binding=1) readonly buffer Weight { uint w[]; };
+        #else
         layout(set=0,binding=1) readonly buffer Weight { float w[]; };
+        #endif
         layout(set=0,binding=2) readonly buffer Bias { float bias[]; };
         layout(set=0,binding=3) writeonly buffer Output { float y[]; };
         layout(push_constant) uniform Parameters {
@@ -23,6 +27,14 @@ internal static partial class FloatVectorShader
             uint batches; uint channels; uint inputLength; uint outLength;
             uint kernel; uint stride; uint dilation; uint padLeft; uint hasBias;
         } p;
+        #ifdef PACKED_BFLOAT
+        float loadWeight(uint index) {
+            uint pair = w[index >> 1];
+            return uintBitsToFloat((index & 1u) == 0u ? pair << 16 : pair & 0xffff0000u);
+        }
+        #else
+        #define loadWeight(index) w[index]
+        #endif
         void main() {
             uint row=gl_WorkGroupID.x*(128/LANES)+gl_SubgroupID*(gl_SubgroupSize/LANES)+gl_SubgroupInvocationID/LANES;
             uint frame=gl_WorkGroupID.y, lane=gl_SubgroupInvocationID&(LANES-1);
@@ -30,7 +42,7 @@ internal static partial class FloatVectorShader
             float sum=0.0;
             for(uint k=lane;k<p.K;k+=LANES) {
                 float a=valid ? x[frame*p.K+k] : 0.0;
-                float b=valid ? w[row*p.K+k] : 0.0;
+                float b=valid ? loadWeight(row*p.K+k) : 0.0;
                 sum=fma(a,b,sum);
             }
             sum+=subgroupShuffleXor(sum,1);

@@ -35,7 +35,7 @@ public sealed partial class TensorMath
         if (Optimized && Simd && Avx2.IsSupported && FloatBackend is null && weights.Length > 1
             && Environment.GetEnvironmentVariable("FUNASRNET_AVX2_Q8") != "0"
             && Environment.GetEnvironmentVariable("FUNASRNET_Q8_GROUPED") != "0"
-            && weights.All(w => w.Values is null && w.Quantized is not null && !w.QuantizedInterleaved && (w.Columns & 31) == 0))
+            && weights.All(w => w.Quantized is not null && w.Values is null && !w.QuantizedInterleaved && (w.Columns & 31) == 0))
         {
             return QuantizedLinearManyAvx(input, frames, weights);
         }

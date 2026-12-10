@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using FunAsrNet.Vulkan;
 
 namespace FunAsrNet.Benchmarks;
@@ -25,7 +26,7 @@ internal static class FloatGpuChecks
         var math = new TensorMath(4) { FloatBackend = gpu };
         var original = new TensorMath(4) { FloatBackend = reference };
         var random = new Random(211109);
-        int checks = 0;
+        int checks = CheckPacked(math) + CheckPacked(original);
         foreach (int frames in new[] { 1, 3, 17, 33 })
         {
             foreach (int width in new[] { 19, 65, 513, 1024, 1057, 3073 })
@@ -74,5 +75,64 @@ internal static class FloatGpuChecks
             }
         }
         return checks;
+    }
+
+    /// <summary>对照同一 GPU 管线上的完整和紧凑权重，覆盖单帧、预填充和混合精度来源的分组。</summary>
+    /// <param name="math">使用专用或通用 Vulkan 管线的线性算子。</param>
+    /// <returns>通过逐位比较的浮点输出数量。</returns>
+    private static int CheckPacked(TensorMath math)
+    {
+        const int width = 1024, rows = 64;
+        var random = new Random(1210);
+        var full = new Weight[2];
+        var compact = new Weight[2];
+        for (int i = 0; i < full.Length; i++)
+        {
+            var values = Enumerable.Range(0, width * rows).Select(_ =>
+                BitConverter.UInt32BitsToSingle(BitConverter.SingleToUInt32Bits(random.NextSingle() - 0.5f) & 0xffff0000u)).ToArray();
+            full[i] = new Weight("full-gpu", [width, rows]) { Values = values };
+            compact[i] = new Weight("compact-gpu", [width, rows]);
+            using var stream = new MemoryStream(MemoryMarshal.AsBytes(values.AsSpan()).ToArray());
+            compact[i].ReadCompactFloat(stream, values.Length);
+        }
+        Weight[] mixed = [compact[0], full[1]];
+        var bias = new Weight("bias-gpu", [rows]) { Values = Enumerable.Repeat(0.125f, rows).ToArray() };
+        int count = 0;
+        foreach (int frames in new[] { 1, 3, 7, 16, 33 })
+        {
+            var input = Enumerable.Range(0, frames * width).Select(_ => random.NextSingle() - 0.5f).ToArray();
+            var expected = math.LinearMany(input, frames, full);
+            foreach (var group in new[] { compact, mixed })
+            {
+                var actual = math.LinearMany(input, frames, group);
+                for (int i = 0; i < actual.Length; i++)
+                {
+                    count += CompareBits(expected[i], actual[i]);
+                }
+            }
+            count += CompareBits(math.Linear(input, frames, full[0], bias), math.Linear(input, frames, compact[0], bias));
+            if (compact.Any(weight => weight.BfloatWords is null))
+            {
+                throw new InvalidDataException("紧凑 GPU 计算展开了主机权重。");
+            }
+        }
+        // 公开访问物化主机数组后，已经上传的同组权重仍以设备缓存的实际格式读取。
+        _ = compact[0].Values;
+        var one = Enumerable.Repeat(0.125f, width).ToArray();
+        count += CompareBits(math.LinearMany(one, 1, full)[0], math.LinearMany(one, 1, compact)[0]);
+        return count;
+    }
+
+    /// <summary>比较包括浮点符号位在内的完整 GPU 输出。</summary>
+    /// <param name="expected">同一管线读取常规 FP32 权重的参考输出。</param>
+    /// <param name="actual">同一管线读取紧凑权重的输出。</param>
+    /// <returns>通过比较的元素数。</returns>
+    private static int CompareBits(float[] expected, float[] actual)
+    {
+        if (!MemoryMarshal.AsBytes(expected.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(actual.AsSpan())))
+        {
+            throw new InvalidDataException("GPU 紧凑权重改变了投影结果。");
+        }
+        return actual.Length;
     }
 }

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="FunAsrNet" HintPath="../before/FunAsrNet.dll"/>
+    <Reference Include="FunAsrNet.Vulkan" HintPath="../before/FunAsrNet.Vulkan.dll"/>
+  </ItemGroup>
+</Project>

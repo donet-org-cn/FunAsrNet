@@ -16,7 +16,7 @@ internal static class QuantizedAvxChecks
         }
         foreach (int frames in new[] { 1, 3, 17 })
         {
-            foreach (int width in new[] { 32, 96, 1024 })
+            foreach (int width in new[] { 32, 96, 160, 224, 1024 })
             {
                 foreach (int rows in new[] { 1, 3, 19, 32 })
                 {

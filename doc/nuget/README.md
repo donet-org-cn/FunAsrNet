@@ -10,8 +10,8 @@ Independent C#/.NET 10 speech inference for fixed Fun-ASR speech recognition and
 | `FunAsrNet.Vulkan` | Optional Vulkan GPU backend; depends on `FunAsrNet` |
 
 ```shell
-dotnet add package FunAsrNet --version 1.0.1
-dotnet add package FunAsrNet.Vulkan --version 1.0.1
+dotnet add package FunAsrNet --version 1.0.2
+dotnet add package FunAsrNet.Vulkan --version 1.0.2
 ```
 
 Requires .NET 10 or later. The CPU package has no native inference dependency. The GPU package requires a compatible installed Vulkan driver; it does not bundle a driver, CUDA, ONNX Runtime or model weights.
@@ -51,7 +51,7 @@ The input to inference is mono float32 PCM at 16 kHz. Keep the backend alive unt
 
 Supported configurations include the fixed F16/FP32 encoder with Q8_0/FP32 decoder, FSMN VAD, and the documented Huayan/AISHELL3 VITS models. Weights, lexicons and other model assets must be obtained separately under their own licenses. See [model preparation](https://github.com/donet-org-cn/FunAsrNet/blob/main/doc/models.md).
 
-The original BF16/FP32 ASR weights can be expanded losslessly to FP32 GGUF. The existing F16 decoder KV cache remains in use. GPU FP32 reduction order can differ from CPU; accuracy tolerances and CPU/GPU measurements are documented in the [performance report](https://github.com/donet-org-cn/FunAsrNet/blob/main/doc/cpu-gpu-round2-20261111.md).
+The original BF16/FP32 ASR weights can be expanded losslessly to FP32 GGUF. Eligible decoder matrices use compact storage when every FP32 value can be reconstructed exactly. CPU and Vulkan restore the original bits before arithmetic. The decoder uses an F16 KV cache. GPU FP32 reduction order can differ from CPU. See the [precision checks and performance measurements](https://github.com/donet-org-cn/FunAsrNet/blob/v1.0.2/doc/cpu-gpu-precision-20261210.md).
 
 For TTS, real-time WebSocket examples, deployment, diagnostic switches and known limits, see the [repository documentation](https://github.com/donet-org-cn/FunAsrNet#readme).
 

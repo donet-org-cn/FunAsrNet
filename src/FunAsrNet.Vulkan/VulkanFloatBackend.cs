@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using FunAsrNet.Vulkan.Native;
 
 namespace FunAsrNet.Vulkan;
@@ -13,6 +14,7 @@ public sealed unsafe partial class VulkanFloatBackend : IFloatComputeBackend, IQ
     private readonly long _cacheLimit;
     private readonly Dictionary<Array, Resident> _weights = new(ReferenceEqualityComparer.Instance);
     private readonly float[] _zero = [0];
+    private const uint PackedBfloatFlag = 16;
     private VkBuffer? _input, _output, _readback, _transientWeight;
     private long _sequence, _cacheBytes, _hits, _uploads, _downloads, _linearCalls, _convolutionCalls;
     private double _seconds;
@@ -126,8 +128,9 @@ public sealed unsafe partial class VulkanFloatBackend : IFloatComputeBackend, IQ
     /// <returns>完整计算成功为 true；不适合 GPU 时返回 false。</returns>
     public bool TryLinear(float[] input, int frames, Weight weight, Weight? bias, float[] output)
     {
+        var storage = weight.FloatStorage;
         if (frames <= 0 || weight.Columns <= 0 || weight.Rows <= 0
-            || weight.Values is null || weight.Quantized is not null || weight.QuantizedInterleaved
+            || storage is null || weight.Quantized is not null || weight.QuantizedInterleaved
             || (long)frames * weight.Columns * weight.Rows < MinimumOperations)
         {
             return false;
@@ -143,7 +146,7 @@ public sealed unsafe partial class VulkanFloatBackend : IFloatComputeBackend, IQ
             ObjectDisposedException.ThrowIf(_disposed, this);
             long started = Stopwatch.GetTimestamp();
             float[]? ordered = null;
-            if (weight.FloatInterleaved && !_weights.ContainsKey(weight.Values))
+            if (weight.FloatInterleaved && !_weights.ContainsKey(storage))
             {
                 ordered = new float[checked(weight.Columns * weight.Rows)];
                 for (int row = 0; row < weight.Rows; row++)
@@ -158,6 +161,10 @@ public sealed unsafe partial class VulkanFloatBackend : IFloatComputeBackend, IQ
             parameters[1] = (uint)weight.Rows;
             parameters[2] = (uint)weight.Columns;
             parameters[12] = bias?.Values is null ? 0u : 1u;
+            if (storage is ushort[])
+            {
+                parameters[12] |= PackedBfloatFlag;
+            }
             if (weight.FloatInterleaved)
             {
                 // 交错内核最后添加偏置；x64 原路径按列累加且不使用 ARM 融合乘加。
@@ -166,7 +173,8 @@ public sealed unsafe partial class VulkanFloatBackend : IFloatComputeBackend, IQ
                     parameters[12] |= 4;
                 }
             }
-            Execute(input, weight.Values, ordered ?? weight.Values, bias?.Values ?? _zero, output, parameters, weight.IsTransient);
+            var bytes = storage is ushort[] words ? MemoryMarshal.AsBytes(words.AsSpan()) : MemoryMarshal.AsBytes((ordered ?? (float[])storage).AsSpan());
+            Execute(input, storage, bytes, bias?.Values ?? _zero, output, parameters, weight.IsTransient);
             _linearCalls++;
             _seconds += Stopwatch.GetElapsedTime(started).TotalSeconds;
             return true;
@@ -218,21 +226,13 @@ public sealed unsafe partial class VulkanFloatBackend : IFloatComputeBackend, IQ
                 (uint)batches, (uint)channels, (uint)length, (uint)outLength,
                 (uint)kernel, (uint)stride, (uint)dilation, unchecked((uint)pads[0]), bias is null ? 0u : 1u
             };
-            Execute(input.Data, weight.Data, weight.Data, bias?.Data ?? _zero, result.Data, parameters);
+            Execute(input.Data, weight.Data, MemoryMarshal.AsBytes(weight.Data.AsSpan()), bias?.Data ?? _zero, result.Data, parameters);
             _convolutionCalls++;
             _seconds += Stopwatch.GetElapsedTime(started).TotalSeconds;
             output = result;
             return true;
         }
     }
-
-    /// <summary>按上限缓存只读权重，首次上传完成后才发布缓存项。</summary>
-    /// <param name="key">标识不可变原数组的引用。</param>
-    /// <param name="values">供首次上传的行主序数据，不长期保留布局转换副本。</param>
-    /// <returns>有效的设备驻留缓冲；只在实例锁内使用。</returns>
-    /// <param name="protectedKey">本次提交已引用的权重，分配偏置时不得淘汰。</param>
-    private VkBuffer ResidentWeight(float[] key, float[] values, Array? protectedKey = null)
-        => ResidentRaw(key, System.Runtime.InteropServices.MemoryMarshal.AsBytes(values.AsSpan()), protectedKey is null ? [] : [protectedKey]);
 
     /// <summary>上传任意只读字节布局，并保护当前提交已经取得的缓冲不被淘汰。</summary>
     /// <param name="key">不可变原数组的引用标识。</param>
@@ -311,11 +311,11 @@ public sealed unsafe partial class VulkanFloatBackend : IFloatComputeBackend, IQ
     /// <param name="output">CPU 结果数组，在栅栏完成后写入。</param>
     /// <param name="parameters">十三个 uint 推送参数，布局与 SPIR-V 一致。</param>
     /// <param name="transientWeight">动态矩阵直接上传到可复用缓冲，不占用只读权重缓存。</param>
-    private void Execute(float[] input, float[] weightKey, float[] weightValues, float[] bias, float[] output, uint* parameters, bool transientWeight = false)
+    private void Execute(float[] input, Array weightKey, ReadOnlySpan<byte> weightValues, float[] bias, float[] output, uint* parameters, bool transientWeight = false)
     {
         ulong inputBytes = checked((ulong)input.Length * sizeof(float));
         ulong outputBytes = checked((ulong)output.Length * sizeof(float));
-        if (checked(((long)weightValues.Length + bias.Length) * sizeof(float)) > _cacheLimit)
+        if (weightValues.Length + (long)bias.Length * sizeof(float) > _cacheLimit)
         {
             throw new NotSupportedException("单次提交的权重与偏置超过缓存上限。");
         }
@@ -323,9 +323,9 @@ public sealed unsafe partial class VulkanFloatBackend : IFloatComputeBackend, IQ
         VkBuffer weights;
         if (transientWeight)
         {
-            ulong weightBytes = checked((ulong)weightValues.Length * sizeof(float));
+            ulong weightBytes = (ulong)weightValues.Length;
             EnsureBuffer(ref _transientWeight, weightBytes, true);
-            fixed (float* source = weightValues)
+            fixed (byte* source = weightValues)
             {
                 _device.Upload(_transientWeight!, source, weightBytes);
             }
@@ -334,9 +334,9 @@ public sealed unsafe partial class VulkanFloatBackend : IFloatComputeBackend, IQ
         }
         else
         {
-            weights = ResidentWeight(weightKey, weightValues);
+            weights = ResidentRaw(weightKey, weightValues, []);
         }
-        var biases = ResidentWeight(bias, bias, weightKey);
+        var biases = ResidentRaw(bias, MemoryMarshal.AsBytes(bias.AsSpan()), [weightKey]);
         EnsureBuffer(ref _input, inputBytes, true);
         EnsureBuffer(ref _output, outputBytes, false);
         EnsureBuffer(ref _readback, outputBytes, true, true);

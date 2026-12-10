@@ -42,6 +42,10 @@ public sealed class Gguf
     /// <param name="path">输入或输出文件的路径。</param>
     public Gguf(string path)
     {
+        bool compactProjection = System.Runtime.Intrinsics.X86.Avx2.IsSupported
+            && Environment.GetEnvironmentVariable("FUNASRNET_BF16_CACHE") != "0"
+            && Environment.GetEnvironmentVariable("FUNASRNET_LEGACY_KERNELS") != "1"
+            && Environment.GetEnvironmentVariable("FUNASRNET_FLOAT_ROWS4") != "0";
         bool profile = Environment.GetEnvironmentVariable("FUNASRNET_PROFILE_LOAD") == "1";
         var timer = profile ? System.Diagnostics.Stopwatch.StartNew() : null;
         long readTicks = 0, unpackTicks = 0, allocateTicks = 0;
@@ -106,8 +110,16 @@ public sealed class Gguf
             var weight = new Weight(d.Name, d.Shape);
             if (d.Type == 0)
             {
-                weight.Values = new float[count];
-                stream.ReadExactly(MemoryMarshal.AsBytes(weight.Values.AsSpan()));
+                if (compactProjection && d.Shape.Length == 2 && count >= 65536 && d.Shape[0] % 16 == 0 && d.Shape[1] % 4 == 0
+                    && (d.Name.StartsWith("blk.", StringComparison.Ordinal) || d.Name == "output.weight"))
+                {
+                    weight.ReadCompactFloat(stream, count);
+                }
+                else
+                {
+                    weight.Values = GC.AllocateUninitializedArray<float>(count);
+                    stream.ReadExactly(MemoryMarshal.AsBytes(weight.Values.AsSpan()));
+                }
             }
             else if (d.Type == 1)
             {
@@ -277,11 +289,16 @@ public sealed partial class Weight(string name, int[] shape)
     /// </summary>
     public int[] Shape { get; } = shape;
     /// <summary>
-    /// 浮点权重存储，F16 源权重按原值展开为 float。
+    /// 可访问的 FP32 权重数组，首次访问紧凑矩阵时按原位模式展开。
     /// </summary>
     public float[]? Values
     {
-        get; internal set;
+        get => _floatValues ?? MaterializeBfloat();
+        internal set
+        {
+            _bfloatWords = null;
+            _floatValues = value;
+        }
     }
     /// <summary>
     /// Q8 权重整数存储；对应的缩放因子位于 Scales。
@@ -331,6 +348,11 @@ public sealed partial class Weight(string name, int[] shape)
             return;
         }
 
+        if (BfloatWords is { } words)
+        {
+            ExpandBfloat(words.AsSpan(index * Columns, Columns), destination[..Columns]);
+            return;
+        }
         if (Values is not null)
         {
             Values.AsSpan(index * Columns, Columns).CopyTo(destination);

@@ -1,0 +1,28 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using FunAsrNet;
+using FunAsrNet.Vulkan;
+
+var root = args[0];
+var backend = args[1];
+using var process = Process.GetCurrentProcess();
+if (OperatingSystem.IsWindows()) process.ProcessorAffinity = 0x55;
+void Sample(string stage)
+{
+    long managedBytes = GC.GetTotalMemory(true);
+    process.Refresh();
+    Console.WriteLine(JsonSerializer.Serialize(new { backend, stage, managedBytes,
+        workingSetBytes = process.WorkingSet64, peakWorkingSetBytes = process.PeakWorkingSet64 }));
+}
+
+var pcm = MemoryMarshal.Cast<byte, float>(File.ReadAllBytes(Path.Combine(root, "samples", "asr_example.f32"))).ToArray();
+Sample("empty");
+var engine = new FunAsr(Path.Combine(root, "original", "funasr-encoder-original-f32.gguf"),
+    Path.Combine(root, "original", "qwen3-original-f32.gguf"), 4) { CachePrompt = false };
+using var gpu = backend == "gpu" ? new VulkanFloatBackend(4L * 1024 * 1024 * 1024) : null;
+engine.FloatBackend = gpu;
+Sample("loaded");
+engine.Transcribe(pcm, 128);
+Sample("afterFirstCall");
+GC.KeepAlive(engine);

@@ -1,6 +1,16 @@
 # 版本记录
 
-## 未发布 — 2026-10-12
+## 1.0.2
+
+- 对可逐位还原的 FP32 解码权重采用无损紧凑存储，CPU AVX2 和 Vulkan 在计算前恢复完整 FP32 位模式。
+- 优化 CPU 单帧 Q8_0 和 Vulkan Q8_0 投影，验证整数点积与各后端回退路径。
+- 增补中英文 README、固定 C++ CPU 对照和 .NET 10/11 实测。原始权重 CPU/Vulkan 耗时下降，F16/Q8 CPU 的三段样本耗时增加 0.9%–2.3%。[发布说明](doc/releases/1.0.2.md)
+
+## 1.0.1
+
+首个公开 NuGet 正式版，发布 `FunAsrNet` 和 `FunAsrNet.Vulkan` 及调试符号。[发布说明](doc/releases/1.0.1.md)
+
+## 2026-10-12 开发记录
 
 - 补充 RTX 3060 上的原生 ORT CUDA 与 C++ 原计算图 CUDA 对照，明确公开当前 C# Vulkan 更慢的结果；历史表格不再使用“当前”标题。原始数据和适配/精度边界见 [GPU 对比](doc/gpu-native-comparison-20261012.md)。
 - 新增 x64 AVX2/FMA 直接卷积和矩阵内核，优化广播、切片、填充、转置及归约。

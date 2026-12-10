@@ -19,7 +19,11 @@ $variants = @(
     @{ Name = 'AttentionTiledShader'; Method = 'Binary'; Define = $null; Suffix = 'Binary' },
     @{ Name = 'AttentionShader'; Method = 'Binary'; Define = $null; Suffix = 'Binary' },
     @{ Name = 'FloatLinearShader'; Method = 'Binary'; Define = $null; Suffix = 'Binary' },
-    @{ Name = 'FloatVectorShader'; Method = 'Binary'; Define = $null; Suffix = 'Binary' }
+    @{ Name = 'FloatVectorShader'; Method = 'Binary'; Define = $null; Suffix = 'Binary' },
+    @{ Name = 'SpeechShader'; Method = 'PackedBinary'; Define = '-DPACKED_BFLOAT=1'; Suffix = 'PackedBinary' },
+    @{ Name = 'FloatLinearShader'; Method = 'PackedBinary'; Define = '-DPACKED_BFLOAT=1'; Suffix = 'PackedBinary' },
+    @{ Name = 'FloatVectorShader'; Method = 'PackedBinary'; Define = '-DPACKED_BFLOAT=1'; Suffix = 'PackedBinary' },
+    @{ Name = 'FloatVectorShader'; Method = 'PackedWideBinary'; Define = @('-DWIDE=1', '-DPACKED_BFLOAT=1'); Suffix = 'PackedWideBinary' }
 )
 foreach ($variant in $variants) {
     $sourcePath = Join-Path $repository ("src/FunAsrNet.Vulkan/" + $variant.Name + '.cs')

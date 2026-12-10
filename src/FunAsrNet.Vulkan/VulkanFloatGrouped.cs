@@ -20,11 +20,11 @@ public sealed unsafe partial class VulkanFloatBackend
     {
         outputs = null;
         int rows = weights.Sum(weight => weight.Rows), columns = weights[0].Columns;
-        if ((long)frames * columns * rows < MinimumOperations || (long)rows * columns * sizeof(float) + sizeof(float) > _cacheLimit)
+        if ((long)frames * columns * rows < MinimumOperations)
         {
             return false;
         }
-        if (input.Length != checked(frames * columns) || weights.Any(weight => weight.Values!.Length != checked(weight.Rows * columns)))
+        if (input.Length != checked(frames * columns))
         {
             throw new ArgumentException("浮点分组投影尺寸不一致。");
         }
@@ -32,7 +32,11 @@ public sealed unsafe partial class VulkanFloatBackend
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             long started = Stopwatch.GetTimestamp();
-            var resident = ResidentFloatGroup(weights, columns, rows);
+            var resident = ResidentFloatGroup(weights, columns, rows, out bool packedOnDevice);
+            if (resident is null)
+            {
+                return false;
+            }
             var bias = ResidentRaw(_zero, MemoryMarshal.AsBytes(_zero.AsSpan()), [weights]);
             var result = TensorWorkspace.Allocate(checked(frames * rows));
             try
@@ -56,6 +60,7 @@ public sealed unsafe partial class VulkanFloatBackend
                 parameters[0] = (uint)frames;
                 parameters[1] = (uint)rows;
                 parameters[2] = (uint)columns;
+                parameters[12] = packedOnDevice ? PackedBfloatFlag : 0;
                 DispatchAndRead(_pipeline, _set, parameters, 52, ((uint)frames + 31) / 32, ((uint)rows + 31) / 32, result);
                 outputs = new float[weights.Length][];
                 int offset = 0;
@@ -85,30 +90,60 @@ public sealed unsafe partial class VulkanFloatBackend
     /// <param name="weights">用作稳定缓存键的只读权重数组。</param>
     /// <param name="columns">所有投影共有的列数。</param>
     /// <param name="rows">合并后的总输出行数。</param>
-    /// <returns>由本后端拥有的设备缓冲，只能在实例锁内使用。</returns>
-    private VkBuffer ResidentFloatGroup(Weight[] weights, int columns, int rows)
+    /// <param name="packedOnDevice">设备端实际缓存的格式，供着色器解包。</param>
+    /// <returns>由本后端拥有的设备缓冲，超出缓存容量时返回空值。</returns>
+    private VkBuffer? ResidentFloatGroup(Weight[] weights, int columns, int rows, out bool packedOnDevice)
     {
+        int length = checked(columns * rows);
         if (_weights.TryGetValue(weights, out var cached))
         {
             cached.Used = ++_sequence;
             _hits++;
+            packedOnDevice = cached.Buffer.Size == (ulong)length * sizeof(ushort);
             return cached.Buffer;
         }
-        int length = checked(columns * rows);
-        var values = ArrayPool<float>.Shared.Rent(length);
+        var sources = weights.Select(weight => weight.FloatStorage!).ToArray();
+        packedOnDevice = sources.All(source => source is ushort[]);
+        long bytes = (long)length * (packedOnDevice ? sizeof(ushort) : sizeof(float));
+        if (bytes + sizeof(float) > _cacheLimit || bytes > Array.MaxLength)
+        {
+            return null;
+        }
+        var buffer = ArrayPool<byte>.Shared.Rent((int)bytes);
         try
         {
             int offset = 0;
-            foreach (var weight in weights)
+            for (int i = 0; i < sources.Length; i++)
             {
-                weight.Values!.CopyTo(values, offset);
-                offset += weight.Values.Length;
+                var source = sources[i];
+                int count = checked(weights[i].Rows * columns);
+                if (source.Length != count)
+                {
+                    throw new ArgumentException("浮点分组投影尺寸不一致。");
+                }
+                if (packedOnDevice)
+                {
+                    MemoryMarshal.AsBytes(((ushort[])source).AsSpan()).CopyTo(buffer.AsSpan(offset * sizeof(ushort)));
+                }
+                else
+                {
+                    var destination = MemoryMarshal.Cast<byte, float>(buffer.AsSpan(offset * sizeof(float), count * sizeof(float)));
+                    if (source is ushort[] words)
+                    {
+                        Weight.ExpandBfloat(words, destination);
+                    }
+                    else
+                    {
+                        ((float[])source).AsSpan().CopyTo(destination);
+                    }
+                }
+                offset += count;
             }
-            return ResidentRaw(weights, MemoryMarshal.AsBytes(values.AsSpan(0, length)), []);
+            return ResidentRaw(weights, buffer.AsSpan(0, (int)bytes), []);
         }
         finally
         {
-            ArrayPool<float>.Shared.Return(values);
+            ArrayPool<byte>.Shared.Return(buffer);
         }
     }
 }
