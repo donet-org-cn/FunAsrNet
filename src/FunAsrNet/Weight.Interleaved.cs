@@ -19,13 +19,19 @@ public sealed partial class Weight
     {
         get; private set;
     }
+    /// <summary>ARM 点积先合并两个缩放值，x86 词表保留行主序的逐次乘法顺序。</summary>
+    internal bool CombineQuantizedScales
+    {
+        get; private set;
+    }
 
     // 只允许在模型准备阶段、发布到推理线程之前调用。
     // 替换原数组，使进程仅常驻一份权重布局。
     /// <summary>
     /// 在发布模型前将权重改为交错布局，替换原数组以避免常驻双份权重。
     /// </summary>
-    internal void PrepareInterleaved()
+    /// <param name="combineScales">计算 Q8 投影时是否先乘权重和激活的缩放值。</param>
+    internal void PrepareInterleaved(bool combineScales = true)
     {
         if (Shape.Length != 2 || FloatInterleaved || QuantizedInterleaved)
         {
@@ -36,11 +42,16 @@ public sealed partial class Weight
         if (Values is not null)
         {
             var packed = new float[checked((m + 7) / 8 * 8 * n)];
-            for (int row = 0; row < m; ++row)
+            var values = Values;
+            for (int first = 0; first < m; first += 8)
             {
+                int count = Math.Min(8, m - first);
                 for (int k = 0; k < n; ++k)
                 {
-                    packed[row / 8 * 8 * n + k * 8 + row % 8] = Values[row * n + k];
+                    for (int lane = 0; lane < count; lane++)
+                    {
+                        packed[first * n + k * 8 + lane] = values[(first + lane) * n + k];
+                    }
                 }
             }
 
@@ -56,21 +67,32 @@ public sealed partial class Weight
 
             var packed = new sbyte[checked((m + 3) / 4 * 4 * n)];
             var scales = new float[packed.Length / 32];
-            for (int row = 0; row < m; ++row)
+            var words = System.Runtime.InteropServices.MemoryMarshal.Cast<sbyte, int>(Quantized.AsSpan());
+            var destination = System.Runtime.InteropServices.MemoryMarshal.Cast<sbyte, int>(packed.AsSpan());
+            int wordsPerRow = n / 4, blocksPerRow = n / 32;
+            for (int first = 0; first < m; first += 4)
             {
-                for (int k = 0; k < n; ++k)
+                int count = Math.Min(4, m - first);
+                for (int k = 0; k < wordsPerRow; k++)
                 {
-                    packed[row / 4 * 4 * n + k / 4 * 16 + row % 4 * 4 + k % 4] = Quantized![row * n + k];
+                    for (int lane = 0; lane < count; lane++)
+                    {
+                        destination[first * wordsPerRow + k * 4 + lane] = words[(first + lane) * wordsPerRow + k];
+                    }
                 }
 
-                for (int block = 0; block < n / 32; ++block)
+                for (int block = 0; block < blocksPerRow; block++)
                 {
-                    scales[row / 4 * 4 * (n / 32) + block * 4 + row % 4] = Scales![row * (n / 32) + block];
+                    for (int lane = 0; lane < count; lane++)
+                    {
+                        scales[first * blocksPerRow + block * 4 + lane] = Scales![(first + lane) * blocksPerRow + block];
+                    }
                 }
             }
 
             Quantized = packed;
             Scales = scales;
+            CombineQuantizedScales = combineScales;
             QuantizedInterleaved = true;
         }
     }

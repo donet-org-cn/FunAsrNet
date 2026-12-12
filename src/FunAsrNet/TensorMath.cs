@@ -639,13 +639,18 @@ public sealed partial class TensorMath(int threads = 4, bool simd = true)
             }
             TensorWorkspace.Release(output);
         }
-        if (Simd && (AdvSimd.IsSupported || System.Runtime.Intrinsics.X86.Avx2.IsSupported) && frames >= 16 && Environment.GetEnvironmentVariable("FUNASRNET_BLOCK_ATTENTION") != "0")
+        if (UseBlockAttention(frames))
         {
             return BlockAttention(q, k, v, frames, width, heads);
         }
 
         return AttentionReference(q, k, v, frames, width, heads);
     }
+
+    /// <summary>检查当前平台和输入长度是否能使用成对查询的向量内核。</summary>
+    /// <param name="frames">真实音频帧数。</param>
+    internal bool UseBlockAttention(int frames) => Simd && (AdvSimd.IsSupported || System.Runtime.Intrinsics.X86.Avx2.IsSupported)
+        && frames >= 16 && Environment.GetEnvironmentVariable("FUNASRNET_BLOCK_ATTENTION") != "0";
 
     /// <summary>
     /// 通过直接分数与加权累加实现注意力，作为优化路径的数值参考。

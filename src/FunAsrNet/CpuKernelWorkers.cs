@@ -19,6 +19,51 @@ internal sealed class CpuKernelWorkers
     private Action<int>? _body;
     private Exception? _error;
     private int _count, _sequence, _remaining;
+    private readonly bool _dynamic = Environment.GetEnvironmentVariable("FUNASRNET_DYNAMIC_WORKERS") == "1";
+    private WorkBatch? _batch;
+
+    /// <summary>线程领取连续的小段工作，允许已完成的线程帮助仍忙的线程。</summary>
+    /// <param name="body">需要执行的同步操作。</param>
+    /// <param name="count">输入索引总数。</param>
+    /// <param name="threads">可参与的线程数。</param>
+    private sealed class WorkBatch(Action<int> body, int count, int threads)
+    {
+        private readonly int _chunk = Math.Max(1, count / (threads * 4));
+        private readonly int _total = count;
+        private int _next;
+        internal int Remaining = count;
+        internal Exception? Error;
+
+        /// <summary>完成自己领取的索引，只在最后一个索引执行结束后通知调用方。</summary>
+        internal void Drain()
+        {
+            bool previous = _inside;
+            _inside = true;
+            try
+            {
+                for (int start = Interlocked.Add(ref _next, _chunk) - _chunk; start < _total; start = Interlocked.Add(ref _next, _chunk) - _chunk)
+                {
+                    int end = Math.Min(start + _chunk, _total);
+                    try
+                    {
+                        for (int i = start; i < end; i++)
+                        {
+                            body(i);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Interlocked.CompareExchange(ref Error, ex, null);
+                    }
+                    Interlocked.Add(ref Remaining, start - end);
+                }
+            }
+            finally
+            {
+                _inside = previous;
+            }
+        }
+    }
     /// <summary>
     /// 复用同步算子线程组；短时间轮询后休眠，避免空闲服务持续占用 CPU。
     /// </summary>
@@ -106,8 +151,15 @@ internal sealed class CpuKernelWorkers
             }
 
             seen = sequence;
-            Run(worker);
-            Interlocked.Decrement(ref _remaining);
+            if (_dynamic)
+            {
+                Volatile.Read(ref _batch)?.Drain();
+            }
+            else
+            {
+                Run(worker);
+                Interlocked.Decrement(ref _remaining);
+            }
         }
     }
 
@@ -135,6 +187,12 @@ internal sealed class CpuKernelWorkers
 
         lock (_serialize)
         {
+            WorkBatch? batch = null;
+            if (_dynamic)
+            {
+                batch = new WorkBatch(body, count, _wake.Length + 1);
+                Volatile.Write(ref _batch, batch);
+            }
             _body = body;
             _count = count;
             _error = null;
@@ -149,6 +207,21 @@ internal sealed class CpuKernelWorkers
                 }
             }
 
+            if (batch is not null)
+            {
+                batch.Drain();
+                while (Volatile.Read(ref batch.Remaining) != 0)
+                {
+                    Thread.SpinWait(16);
+                }
+                _body = null;
+                Volatile.Write(ref _batch, null);
+                if (batch.Error is not null)
+                {
+                    throw new AggregateException(batch.Error);
+                }
+                return;
+            }
             Run(_wake.Length);
             while (Volatile.Read(ref _remaining) != 0)
             {

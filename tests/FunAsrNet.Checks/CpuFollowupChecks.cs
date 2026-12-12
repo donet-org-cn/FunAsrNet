@@ -17,11 +17,13 @@ internal static class CpuFollowupChecks
             (Length: 31, Kernel: 16, Stride: 8, Left: 4, Right: 4, Extra: 0, Dilation: 1),
             (Length: 33, Kernel: 8, Stride: 4, Left: 9, Right: 0, Extra: 2, Dilation: 1),
             (Length: 271, Kernel: 4, Stride: 4, Left: 0, Right: 0, Extra: 3, Dilation: 1),
+            (Length: 65, Kernel: 9, Stride: 4, Left: 6, Right: 1, Extra: 2, Dilation: 1),
             (Length: 16, Kernel: 3, Stride: 2, Left: 0, Right: 1, Extra: 1, Dilation: 2),
             (Length: 15, Kernel: 3, Stride: 1, Left: 1, Right: 2, Extra: 0, Dilation: 1)
         })
         {
-            const int batches = 2, inputs = 3, outputs = 5;
+            const int batches = 2, inputs = 3;
+            int outputs = shape.Length == 65 ? 8 : 5;
             var input = new Tensor(Enumerable.Range(0, batches * inputs * shape.Length).Select(_ => (float)(random.NextDouble() - 0.5)).ToArray(), [batches, inputs, shape.Length]);
             var weight = new Tensor(Enumerable.Range(0, inputs * outputs * shape.Kernel).Select(_ => (float)(random.NextDouble() - 0.5)).ToArray(), [inputs, outputs, shape.Kernel]);
             var node = new OnnxNode("phase-oracle", "ConvTranspose", [], [], new()
@@ -33,7 +35,7 @@ internal static class CpuFollowupChecks
             });
             foreach (bool withBias in new[] { false, true })
             {
-                Tensor? bias = withBias ? new Tensor([0.1f, -0.2f, 0.3f, 0f, -0.1f], [outputs]) : null;
+                Tensor? bias = withBias ? new Tensor(Enumerable.Range(0, outputs).Select(i => (i % 5 - 2) * 0.1f).ToArray(), [outputs]) : null;
                 var actual = TensorOps.ConvTranspose1D(input, weight, bias, node, math);
                 int length = shape.Stride * (shape.Length - 1) + shape.Dilation * (shape.Kernel - 1) + 1 - shape.Left - shape.Right + shape.Extra;
                 check(actual.Shape.SequenceEqual(new[] { batches, outputs, length }), "Transpose convolution independent output shape");

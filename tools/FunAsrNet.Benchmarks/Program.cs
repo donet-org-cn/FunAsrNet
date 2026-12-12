@@ -58,13 +58,16 @@ async Task<double> CoolAsync()
 }
 
 // <summary>
-// 读取两个大核簇的瞬时频率；查询开销不计入模型调用。
+// 读取 Linux 所有调频簇的瞬时频率，查询开销不计入模型调用。
 // </summary>
 // <returns>以 kHz 为单位的频率数组，不可获取时为空。</returns>
-int[] Frequencies() => new[] { 4, 6 }
-    .Select(cluster => $"/sys/devices/system/cpu/cpufreq/policy{cluster}/scaling_cur_freq")
-    .Where(File.Exists)
-    .Select(path => int.Parse(File.ReadAllText(path), CultureInfo.InvariantCulture)).ToArray();
+int[] Frequencies()
+{
+    const string root = "/sys/devices/system/cpu/cpufreq";
+    return Directory.Exists(root) ? Directory.EnumerateDirectories(root, "policy*")
+        .OrderBy(path => path, StringComparer.Ordinal).Select(path => Path.Combine(path, "scaling_cur_freq"))
+        .Where(File.Exists).Select(path => int.Parse(File.ReadAllText(path), CultureInfo.InvariantCulture)).ToArray() : [];
+}
 
 if (args[0] == "kernels")
 {
@@ -97,6 +100,13 @@ if (args[0] == "gpu-check")
             var weight = new Weight("gpu-q8-test", [width, rows]) { Quantized = new sbyte[width * rows], Scales = new float[width * rows / 32] };
             var source = Enumerable.Range(0, width * rows).Select(_ => (float)(random.NextDouble() - 0.5)).ToArray();
             TensorMath.Quantize(source, weight.Quantized, weight.Scales);
+            // 模拟先为 x86 词表重排权重、随后通过 FloatBackend 启用 Vulkan 的调用顺序。
+            var vocab = new Weight("output.weight", [width, rows])
+            {
+                Quantized = weight.Quantized,
+                Scales = weight.Scales
+            };
+            vocab.PrepareInterleaved(combineScales: false);
             foreach (bool interleaved in new[] { false, true })
             {
                 if (interleaved)
@@ -108,6 +118,15 @@ if (args[0] == "gpu-check")
                 float[] expected = new TensorMath(1, false).Linear(input, frames, weight);
                 float[] actual = new TensorMath(4) { FloatBackend = gpu }.Linear(input, frames, weight);
                 float[] scalar = new TensorMath(4) { FloatBackend = scalarGpu }.Linear(input, frames, weight);
+                if (!interleaved)
+                {
+                    var packed = new TensorMath(4) { FloatBackend = gpu }.Linear(input, frames, vocab);
+                    if (!actual.Select(BitConverter.SingleToInt32Bits).SequenceEqual(packed.Select(BitConverter.SingleToInt32Bits)))
+                    {
+                        throw new InvalidDataException("Vulkan 词表重排改变了分组缩放的乘法顺序。");
+                    }
+                    checks += packed.Length;
+                }
                 for (int index = 0; index < actual.Length; index++)
                 {
                     if (!float.IsFinite(actual[index]) || Math.Abs(expected[index] - actual[index]) > 0.0002 * Math.Max(1, Math.Abs(expected[index])))
@@ -333,6 +352,16 @@ if (args[0] == "vulkan")
     return;
 }
 
+if (args[0] == "check-draft")
+{
+    if (args.Length < 3)
+    {
+        throw new ArgumentException("用法：check-draft 模型目录 WAV目录 [--caps]");
+    }
+    DraftParity.Run(args[1], args[2], args.Contains("--caps"), Emit);
+    return;
+}
+
 if (args[0] == "npu")
 {
     Emit(new
@@ -456,19 +485,27 @@ if (args[0] == "asr")
     string encoderPath = encoderIndex < 0 ? Path.Combine(args[1], "funasr-encoder-f16.gguf") : args[encoderIndex + 1];
     string decoderPath = decoderIndex < 0 ? Path.Combine(args[1], "qwen3-0.6b-q8_0.gguf") : args[decoderIndex + 1];
     long cacheBytes = cacheIndex < 0 ? 2048L * 1024 * 1024 : checked(long.Parse(args[cacheIndex + 1], CultureInfo.InvariantCulture) * 1024 * 1024);
-    var engine = new FunAsr(encoderPath, decoderPath, 4);
+    int threadIndex = Array.IndexOf(args, "--threads");
+    int threads = threadIndex < 0 ? 4 : int.Parse(args[threadIndex + 1], CultureInfo.InvariantCulture);
+    using var gpu = args.Contains("--vulkan") ? new VulkanFloatBackend(cacheBytes) : null;
+    using var npu = args.Contains("--rk3568-fp16") ? new Rk3568EncoderBackend(compensated: false)
+        : args.Contains("--rk3568") ? new Rk3568EncoderBackend() : null;
+    if (gpu is not null && npu is not null)
+    {
+        throw new ArgumentException("请选择单个设备后端。");
+    }
+    var engine = new FunAsr(new Gguf(encoderPath), new Gguf(decoderPath), threads, true, (IFloatComputeBackend?)npu ?? gpu);
     Dictionary<string, double> profile = [];
     if (args.Contains("--profile"))
     {
         engine.LinearMeasured = (name, milliseconds) => profile[name] = profile.GetValueOrDefault(name) + milliseconds;
     }
-    using var gpu = args.Contains("--vulkan") ? new VulkanFloatBackend(cacheBytes) : null;
-    engine.FloatBackend = gpu;
+    string backendName = npu?.Name ?? (gpu is null ? "csharp-cpu" : "csharp-vulkan");
     GC.Collect(2, GCCollectionMode.Forced, true);
     Emit(new
     {
         kind = "load",
-        engine = gpu is null ? "csharp-cpu" : "csharp-vulkan",
+        engine = backendName,
         seconds = watch.Elapsed.TotalSeconds,
         runtime = Environment.Version.ToString(),
         encoder = encoderPath,
@@ -488,7 +525,9 @@ if (args[0] == "asr")
         Emit(new
         {
             kind = "asr",
-            engine = gpu is null ? "csharp-cpu" : "csharp-vulkan",
+            engine = backendName,
+            npuDeviceRuns = npu?.DeviceRuns,
+            npuCachedWeightBytes = npu?.CachedWeightBytes,
             iteration,
             warmup = iteration == 0,
             seconds,

@@ -1,6 +1,6 @@
 # FunAsrNet
 
-[简体中文](README.md) · English · .NET 10+ · [Release notes](doc/releases/1.0.2.md) · [Apache-2.0](LICENSE)
+[简体中文](README.md) · English · .NET 10+ · [Release notes](doc/releases/1.1.0.md) · [Apache-2.0](LICENSE)
 
 **Mandarin speech recognition, Chinese speech synthesis, and telephony audio for .NET applications, with inference implemented in C# by default.**
 
@@ -18,6 +18,7 @@ The current scope covers specific Fun-ASR, FSMN VAD, and Chinese VITS models. It
 | Telephony audio | PCM16, G.711 PCMA/PCMU, and resampling for integration with an existing SIP/PJSIP media layer |
 | CPU acceleration | x64 AVX2/FMA/AVX-VNNI, ARM64 NEON/SDOT, and fallback paths when the relevant instructions are unavailable |
 | Optional GPU | Vulkan FP32 matrices, convolutions, and long-sequence attention; original Q8_0 projections; kernels selected by shape and device capabilities |
+| RK3568 (optional) | RKNN 2.3.2 runs encoder projections and an optional Mandarin draft head. The original Q8_0 decoder verifies every token on the CPU using NEON/SDOT. Huayan uses tiled FP32 convolution on ARM64. [Decoder latency and fast speech](doc/rk3568-decoder.md) · [ASR and TTS measurements](doc/rk3568-speech.md) · [NPU modes and precision](doc/rk3568-npu.md) |
 | Services and examples | HTTP/WebSocket APIs, browser microphone transcription, WAV upload, TTS playback, and downloads |
 | Session management | Shared read-only weights, independent session workspaces, bounded queues, quotas, cancellation, and pooled buffers |
 
@@ -30,7 +31,7 @@ The current scope covers specific Fun-ASR, FSMN VAD, and Chinese VITS models. It
 | Performance | Optimized matrices, features, decoding, weight loading, grouped projections, and buffer reuse | The latest matched GPU/TTS native comparisons still show a gap; first requests, long recordings, and concurrent workloads need separate measurements |
 | Precision | Original BF16/FP32 weights can be expanded losslessly to FP32 GGUF; comparisons keep the same weight quantization | The existing F16 KV cache remains; GPU reductions are not guaranteed to match CPU results bit for bit; FP32 weights require more memory |
 | Live and telephony integration | VAD, previews, queues, and audio codec APIs are provided | Live recognition uses segmentation and re-encoding; incremental frame encoding, SIP signaling, RTP jitter buffering, and AEC are not implemented |
-| Platforms and languages | Hardware measurements exist for Windows x64 and Linux ARM64; model-free CI runs on Windows/Linux | Mandarin is the validated language scope; other languages, macOS, and other GPUs require separate validation; NPU execution is not integrated into production models |
+| Platforms and languages | Hardware measurements cover Windows x64, Linux ARM64, and RK3568 NPU execution | Language validation covers Mandarin. Other languages, macOS, and other accelerators require separate testing |
 
 TTS currently has no separate pitch, emotion, or voice-cloning API. Polyphonic characters, personal names, real-call accuracy, and sustained concurrency require validation on application-specific data. Call each model instance serially; adding sessions does not imply linear throughput scaling.
 
@@ -38,10 +39,10 @@ TTS currently has no separate pitch, emotion, or voice-cloning API. Polyphonic c
 
 ### Packages and models
 
-Install the core package [FunAsrNet](https://www.nuget.org/packages/FunAsrNet/1.0.2) and add [FunAsrNet.Vulkan](https://www.nuget.org/packages/FunAsrNet.Vulkan/1.0.2) for GPU inference.
+Install the core package [FunAsrNet](https://www.nuget.org/packages/FunAsrNet/1.1.0) and add [FunAsrNet.Vulkan](https://www.nuget.org/packages/FunAsrNet.Vulkan/1.1.0) for GPU inference.
 
 ```shell
-dotnet add package FunAsrNet --version 1.0.2
+dotnet add package FunAsrNet --version 1.1.0
 ```
 
 Requires .NET 10 or later; correctness regressions have also been run on .NET 11. **Model weights are not included in the NuGet packages.** Prepare weights and assets using the [model manifest and SHA-256 hashes](doc/models.md). See the [precision and export notes](doc/cpu-gpu-original-20261111.md) for original weights.
@@ -67,7 +68,7 @@ Console.WriteLine(result.Text);
 Install the extension package and attach the backend to the instance above before its first inference:
 
 ```shell
-dotnet add package FunAsrNet.Vulkan --version 1.0.2
+dotnet add package FunAsrNet.Vulkan --version 1.1.0
 ```
 
 ```csharp
@@ -92,6 +93,12 @@ AudioFile.WriteWave("speech.wav", speech, tts.NativeSampleRate);
 
 See the [TTS documentation](doc/tts.md) for AISHELL3 speaker selection, output formats, and parameters.
 
+## Performance in 1.1.0
+
+On RK3568 with the optional Mandarin draft head, median HTTP latency for a six-second clip fell from 4.195 seconds on the previous deployment to 2.039 seconds. All 25 short-phrase requests finished in under three seconds. Only 6 of 26 requests in the continuous-speech set met that target. Token count and draft acceptance both affect latency. [Board results and precision checks](doc/rk3568-decoder.md)
+
+For the same clip, median HTTP latency on an i7-12700 was 0.542 seconds. A direct Vulkan transcription on an RTX 3060 took 0.211 seconds. [Local 1.0.2 comparison, speech synthesis and bitwise checks](doc/local-1.1.0.md)
+
 ## Performance against native implementations
 
 The tables below use matched runs on the same machine and report warmed-up median times in seconds. **Lower is faster.** Reports retain full conditions and slow samples. Do not combine timings from different dates into a speed ratio.
@@ -106,7 +113,7 @@ Both implementations ran on an i7-12700 with four threads, the official F16 enco
 | 7.92 seconds of Mandarin | 0.847 | 1.038 |
 | 20 seconds of Mandarin | 3.606 | 3.912 |
 
-Both implementations returned identical text for all three clips. The current source build took 7.8%–21.3% less time than the pinned C++ CPU reference on these inputs and this machine. [Matched C++ measurements](doc/benchmarks/20261210-precision/cpp-cpu.json) · [Earlier 6- and 24-second comparison](doc/cpu-gpu-original-20261111.md)
+Both implementations returned identical text for all three clips. The December 10 build took 7.8%–21.3% less time than the pinned C++ CPU reference on these inputs and this machine. [Matched C++ measurements](doc/benchmarks/20261210-precision/cpp-cpu.json) · [Earlier 6- and 24-second comparison](doc/cpu-gpu-original-20261111.md)
 
 ### Latest full matched CPU/GPU native comparison: 2026-10-12 snapshot
 

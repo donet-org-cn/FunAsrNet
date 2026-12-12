@@ -15,61 +15,79 @@ public sealed class SpeechRuntime : IAsyncDisposable
         Options = options;
         var encoder = new Gguf(Path.Combine(options.Models, "funasr-encoder-f16.gguf"));
         var decoder = new Gguf(Path.Combine(options.Models, "qwen3-0.6b-q8_0.gguf"));
-        var recognizers = new FunAsr[options.AsrWorkers];
-        for (int i = 0; i < recognizers.Length; i++)
+        Npu = options.AsrBackend == "cpu" ? null : new Rk3568EncoderBackend(compensated: options.AsrBackend == "rk3568");
+        try
         {
-            // 构造期间进行的权重布局转换必须串行完成，发布后只读共享。
-            recognizers[i] = new FunAsr(encoder, decoder, options.Threads);
-            recognizers[i].Transcribe(new float[32000], 1);
-        }
-
-        Vad = new Gguf(Path.Combine(options.Models, "fsmn-vad.gguf"));
-        string ttsPath = Path.Combine(options.Models, "zh_CN-huayan-medium.onnx");
-        if (!File.Exists(ttsPath))
-        {
-            ttsPath = Path.Combine(options.Models, "vits-piper-zh_CN-huayan-medium", "zh_CN-huayan-medium.onnx");
-        }
-
-        var ttsModel = new OnnxModel(ttsPath);
-        var contexts = Enumerable.Range(0, options.TtsWorkers).Select(_ => new Dictionary<string, MandarinTts>(StringComparer.Ordinal)
-        {
-            ["huayan-medium"] = new MandarinTts(ttsModel, options.Lexicon, ttsPath + ".json", options.Threads)
-        }).ToArray();
-        var catalog = new List<TtsVoiceInfo>
-        {
-            new("huayan-medium", "华严中文", MandarinTts.SampleRate, [new(0, "华严 · 0 号", "huayan")])
-        };
-        string aishellDirectory = Path.Combine(options.Models, "aishell3");
-        if (File.Exists(Path.Combine(aishellDirectory, "model.onnx")))
-        {
-            var model = new OnnxModel(Path.Combine(aishellDirectory, "model.onnx"));
-            var frontend = new IcefallFrontend(Path.Combine(aishellDirectory, "lexicon.txt"), Path.Combine(aishellDirectory, "tokens.txt"), model.Metadata);
-            foreach (var context in contexts)
+            var recognizers = new FunAsr[options.AsrWorkers];
+            for (int i = 0; i < recognizers.Length; i++)
             {
-                context.Add("aishell3", new MandarinTts(model, frontend, options.Threads));
+                // 构造期间进行的权重布局转换必须串行完成，发布后只读共享。
+                recognizers[i] = new FunAsr(encoder, decoder, options.Threads, true, Npu);
+                recognizers[i].Transcribe(new float[32000], Npu?.DraftEnabled == true ? 2 : 1);
+            }
+            if (Npu is { DeviceRuns: 0 })
+            {
+                throw new InvalidOperationException("RK3568 编码器预热未执行 NPU 投影。");
             }
 
-            string[] speakers = File.ReadAllLines(Path.Combine(aishellDirectory, "speakers.txt"));
-            var engine = contexts[0]["aishell3"];
-            if (speakers.Length != engine.SpeakerCount)
+            Vad = new Gguf(Path.Combine(options.Models, "fsmn-vad.gguf"));
+            string ttsPath = Path.Combine(options.Models, "zh_CN-huayan-medium.onnx");
+            if (!File.Exists(ttsPath))
             {
-                throw new InvalidDataException("AISHELL3 发音人清单数量与模型不一致。");
+                ttsPath = Path.Combine(options.Models, "vits-piper-zh_CN-huayan-medium", "zh_CN-huayan-medium.onnx");
             }
 
-            catalog.Add(new("aishell3", $"普通话多发音人（{speakers.Length} 位）", engine.NativeSampleRate,
-                speakers.Select((source, id) => new TtsSpeakerInfo(id, $"普通话 {id:D3} · {source}", source)).ToArray(), 50));
-        }
+            var ttsModel = new OnnxModel(ttsPath);
+            var contexts = Enumerable.Range(0, options.TtsWorkers).Select(_ => new Dictionary<string, MandarinTts>(StringComparer.Ordinal)
+            {
+                ["huayan-medium"] = new MandarinTts(ttsModel, options.Lexicon, ttsPath + ".json", options.Threads)
+            }).ToArray();
+            var catalog = new List<TtsVoiceInfo>
+            {
+                new("huayan-medium", "华严中文", MandarinTts.SampleRate, [new(0, "华严 · 0 号", "huayan")])
+            };
+            string aishellDirectory = Path.Combine(options.Models, "aishell3");
+            if (File.Exists(Path.Combine(aishellDirectory, "model.onnx")))
+            {
+                var model = new OnnxModel(Path.Combine(aishellDirectory, "model.onnx"));
+                var frontend = new IcefallFrontend(Path.Combine(aishellDirectory, "lexicon.txt"), Path.Combine(aishellDirectory, "tokens.txt"), model.Metadata);
+                foreach (var context in contexts)
+                {
+                    context.Add("aishell3", new MandarinTts(model, frontend, options.Threads));
+                }
 
-        Voices = catalog.ToArray();
-        _textValidators = contexts[0];
-        Asr = new BoundedInferencePool<FunAsr>(recognizers, options.QueueCapacity);
-        Tts = new BoundedInferencePool<Dictionary<string, MandarinTts>>(contexts, options.QueueCapacity);
-        Sessions = new SemaphoreSlim(options.MaxSessions, options.MaxSessions);
-        Uploads = new SemaphoreSlim(options.MaxUploads, options.MaxUploads);
-        TtsRequests = new SemaphoreSlim(options.MaxTtsRequests, options.MaxTtsRequests);
-        GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: false);
+                string[] speakers = File.ReadAllLines(Path.Combine(aishellDirectory, "speakers.txt"));
+                var engine = contexts[0]["aishell3"];
+                if (speakers.Length != engine.SpeakerCount)
+                {
+                    throw new InvalidDataException("AISHELL3 发音人清单数量与模型不一致。");
+                }
+
+                catalog.Add(new("aishell3", $"普通话多发音人（{speakers.Length} 位）", engine.NativeSampleRate,
+                    speakers.Select((source, id) => new TtsSpeakerInfo(id, $"普通话 {id:D3} · {source}", source)).ToArray(), 50));
+            }
+
+            Voices = catalog.ToArray();
+            _textValidators = contexts[0];
+            Asr = new BoundedInferencePool<FunAsr>(recognizers, options.QueueCapacity);
+            Tts = new BoundedInferencePool<Dictionary<string, MandarinTts>>(contexts, options.QueueCapacity);
+            Sessions = new SemaphoreSlim(options.MaxSessions, options.MaxSessions);
+            Uploads = new SemaphoreSlim(options.MaxUploads, options.MaxUploads);
+            TtsRequests = new SemaphoreSlim(options.MaxTtsRequests, options.MaxTtsRequests);
+            GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: false);
+        }
+        catch
+        {
+            Npu?.Dispose();
+            throw;
+        }
     }
 
+    /// <summary>当前服务共享的 NPU 编码器及设备计数，CPU 配置时为空。</summary>
+    public Rk3568EncoderBackend? Npu
+    {
+        get;
+    }
     /// <summary>
     /// 本进程生效的配置。
     /// </summary>
@@ -154,6 +172,7 @@ public sealed class SpeechRuntime : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await Asr.DisposeAsync();
+        Npu?.Dispose();
         await Tts.DisposeAsync();
         Sessions.Dispose();
         Uploads.Dispose();

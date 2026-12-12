@@ -1,0 +1,2306 @@
+{
+  "baseCommit": "f6b65be88c03ca9538a65cf2ec615d06f196b7ae",
+  "deployedCoreSha256": "f68d7ab14981e49b170b6eb014bd031e7f6be71d75f8281b2cfe31b1321f6e55",
+  "deployedServerSha256": "767463efcfa1ad9d81473d57ada6aa24081219081d9e10b46c8979d34f4dc99e",
+  "rockchipLibrarySha256": "d31fc19c85b85f6091b2bd0f6af9d962d5264a4e410bfb536402ec92bac738e8",
+  "imageDigest": "sha256:aac50ceef10391e78a899e3d2ccd00bbafa2dcb56ccf4586cbccf00edb84fc21",
+  "cpu": "4 x Cortex-A55, 0-3, up to 1.992 GHz",
+  "npu": "RK3568, userspace, 600 MHz, RKNN 2.3.2 / RKNPU driver 0.7.2",
+  "models": {
+    "funasr-encoder-f16.gguf": "f92f91d01a24fbed6c863495b2ee8c6a6788144a02858b75743f0946668de8a2",
+    "qwen3-0.6b-q8_0.gguf": "819f385dc0e035dccc3d9e7edaf6b7b044b8ba7ace63cbcbf84c7e397eecbf27"
+  },
+  "wavSha256": {
+    "asr_example": "2ffa478de2cd570dd54e8762008cd6bbde9871fd79757f1cdbbec7d6b7b49274",
+    "sample": "ea03e1f473ad1618a03da3327a545369cb8f6f06cb0f4115535e5a866167d47e",
+    "hotword": "51792bc95be33075c1a8abb9afb76ad9f72943e84cd723cc8825b2678799b004"
+  },
+  "measurement": "HTTP POST /asr/wav; sequential (fast-pin, cpu-pin, fast-free), one warmup plus three measured calls per sample in each persistent process; requestSeconds includes queue and transcription and excludes HTTP upload, decoding, and resampling. wall includes HTTP. No samples excluded except declared warmups. Host retains its other services. NPU load polled every 100 ms.",
+  "http": {
+    "cpu-pin": {
+      "asr_example": {
+        "audioSeconds": 4.5226875,
+        "text": "欢迎大家来到魔搭社区进行体验。",
+        "requestMedianSeconds": 5.6554818,
+        "inferenceMedianRTF": 1.2503081187899894,
+        "npuLoadPeakPct": 0,
+        "maxTempC": 58.333,
+        "npuCallsPerRequest": 0
+      },
+      "sample": {
+        "audioSeconds": 6,
+        "text": "我想问我在滨海新区有房",
+        "requestMedianSeconds": 6.5808655,
+        "inferenceMedianRTF": 1.0966920666666666,
+        "npuLoadPeakPct": 0,
+        "maxTempC": 58.333,
+        "npuCallsPerRequest": 0
+      },
+      "hotword": {
+        "audioSeconds": 7.9249375,
+        "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+        "requestMedianSeconds": 8.8352861,
+        "inferenceMedianRTF": 1.1147823941829194,
+        "npuLoadPeakPct": 0,
+        "maxTempC": 58.333,
+        "npuCallsPerRequest": 0
+      }
+    },
+    "fast-pin": {
+      "asr_example": {
+        "audioSeconds": 4.5226875,
+        "text": "欢迎大家来到魔搭社区进行体验。",
+        "requestMedianSeconds": 4.9288909,
+        "inferenceMedianRTF": 1.0896633251799952,
+        "npuLoadPeakPct": 31,
+        "maxTempC": 54.375,
+        "npuCallsPerRequest": 294
+      },
+      "sample": {
+        "audioSeconds": 6,
+        "text": "我想问我在滨海新区有房",
+        "requestMedianSeconds": 5.3354487,
+        "inferenceMedianRTF": 0.88912455,
+        "npuLoadPeakPct": 29,
+        "maxTempC": 54.375,
+        "npuCallsPerRequest": 294
+      },
+      "hotword": {
+        "audioSeconds": 7.9249375,
+        "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+        "requestMedianSeconds": 7.3310153,
+        "inferenceMedianRTF": 0.9249537046822135,
+        "npuLoadPeakPct": 31,
+        "maxTempC": 54.375,
+        "npuCallsPerRequest": 294
+      }
+    },
+    "fast-free": {
+      "asr_example": {
+        "audioSeconds": 4.5226875,
+        "text": "欢迎大家来到魔搭社区进行体验。",
+        "requestMedianSeconds": 4.1845572,
+        "inferenceMedianRTF": 0.9251461879689896,
+        "npuLoadPeakPct": 30,
+        "maxTempC": 55.555,
+        "npuCallsPerRequest": 294
+      },
+      "sample": {
+        "audioSeconds": 6,
+        "text": "我想问我在滨海新区有房",
+        "requestMedianSeconds": 5.0998967,
+        "inferenceMedianRTF": 0.8498924166666666,
+        "npuLoadPeakPct": 30,
+        "maxTempC": 56.111,
+        "npuCallsPerRequest": 294
+      },
+      "hotword": {
+        "audioSeconds": 7.9249375,
+        "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+        "requestMedianSeconds": 6.6685327,
+        "inferenceMedianRTF": 0.841420717829005,
+        "npuLoadPeakPct": 31,
+        "maxTempC": 55.555,
+        "npuCallsPerRequest": 294
+      }
+    }
+  },
+  "perRequest": {
+    "cpu-pin": [
+      {
+        "kind": "health",
+        "data": {
+          "status": "ready",
+          "product": "FunAsrNet",
+          "version": "1.0.2",
+          "runtime": "10.0.15",
+          "engine": "pure-csharp",
+          "npuRuns": 0,
+          "npuWeightBytes": 0,
+          "neon": true,
+          "sdot": true,
+          "threads": 4,
+          "asrBusy": false,
+          "ttsBusy": false,
+          "activeSessions": 0,
+          "maxSessions": 4,
+          "asrWorkers": 1,
+          "asrQueued": 0,
+          "ttsWorkers": 1,
+          "ttsQueued": 0
+        },
+        "label": "cpu-pin"
+      },
+      {
+        "sample": "asr_example",
+        "round": 0,
+        "warmup": true,
+        "wall": 7.161807972999668,
+        "npuRuns": 0,
+        "npuLoadPeakPct": 0,
+        "npuBusySamples": 0,
+        "loadSamples": 70,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 56.111,
+        "data": {
+          "text": "欢迎大家来到魔搭社区进行体验。",
+          "audioSeconds": 4.5226875,
+          "encoderSeconds": 2.9251561,
+          "decoderSeconds": 3.8773176,
+          "inferenceSeconds": 6.8024737,
+          "realTimeFactor": 1.5040777634979203,
+          "requestSeconds": 6.8506381
+        }
+      },
+      {
+        "sample": "sample",
+        "round": 0,
+        "warmup": true,
+        "wall": 6.340618535999965,
+        "npuRuns": 0,
+        "npuLoadPeakPct": 0,
+        "npuBusySamples": 0,
+        "loadSamples": 62,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 56.666,
+        "data": {
+          "text": "我想问我在滨海新区有房",
+          "audioSeconds": 6,
+          "encoderSeconds": 3.4770413,
+          "decoderSeconds": 2.8474303,
+          "inferenceSeconds": 6.3244716,
+          "realTimeFactor": 1.0540786,
+          "requestSeconds": 6.3259982
+        }
+      },
+      {
+        "sample": "hotword",
+        "round": 0,
+        "warmup": true,
+        "wall": 8.96068365300016,
+        "npuRuns": 0,
+        "npuLoadPeakPct": 0,
+        "npuBusySamples": 0,
+        "loadSamples": 87,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 57.222,
+        "data": {
+          "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+          "audioSeconds": 7.9249375,
+          "encoderSeconds": 5.5042559,
+          "decoderSeconds": 3.4022954,
+          "inferenceSeconds": 8.9065513,
+          "realTimeFactor": 1.1238639169078621,
+          "requestSeconds": 8.9073971
+        }
+      },
+      {
+        "sample": "hotword",
+        "round": 1,
+        "warmup": false,
+        "wall": 8.848904214999493,
+        "npuRuns": 0,
+        "npuLoadPeakPct": 0,
+        "npuBusySamples": 0,
+        "loadSamples": 86,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 57.222,
+        "data": {
+          "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+          "audioSeconds": 7.9249375,
+          "encoderSeconds": 5.5931468,
+          "decoderSeconds": 3.241433999999999,
+          "inferenceSeconds": 8.8345808,
+          "realTimeFactor": 1.1147823941829194,
+          "requestSeconds": 8.8352861
+        }
+      },
+      {
+        "sample": "sample",
+        "round": 1,
+        "warmup": false,
+        "wall": 6.756051485999706,
+        "npuRuns": 0,
+        "npuLoadPeakPct": 0,
+        "npuBusySamples": 0,
+        "loadSamples": 66,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 57.777,
+        "data": {
+          "text": "我想问我在滨海新区有房",
+          "audioSeconds": 6,
+          "encoderSeconds": 4.2600968,
+          "decoderSeconds": 2.4837942999999996,
+          "inferenceSeconds": 6.7438911,
+          "realTimeFactor": 1.12398185,
+          "requestSeconds": 6.7445774
+        }
+      },
+      {
+        "sample": "asr_example",
+        "round": 1,
+        "warmup": false,
+        "wall": 5.417797718999282,
+        "npuRuns": 0,
+        "npuLoadPeakPct": 0,
+        "npuBusySamples": 0,
+        "loadSamples": 53,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 57.777,
+        "data": {
+          "text": "欢迎大家来到魔搭社区进行体验。",
+          "audioSeconds": 4.5226875,
+          "encoderSeconds": 3.1802555,
+          "decoderSeconds": 2.228844,
+          "inferenceSeconds": 5.4090995,
+          "realTimeFactor": 1.1959923165153463,
+          "requestSeconds": 5.4098205
+        }
+      },
+      {
+        "sample": "asr_example",
+        "round": 2,
+        "warmup": false,
+        "wall": 5.6637697010010015,
+        "npuRuns": 0,
+        "npuLoadPeakPct": 0,
+        "npuBusySamples": 0,
+        "loadSamples": 55,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 58.333,
+        "data": {
+          "text": "欢迎大家来到魔搭社区进行体验。",
+          "audioSeconds": 4.5226875,
+          "encoderSeconds": 2.5793019,
+          "decoderSeconds": 3.075451,
+          "inferenceSeconds": 5.6547529,
+          "realTimeFactor": 1.2503081187899894,
+          "requestSeconds": 5.6554818
+        }
+      },
+      {
+        "sample": "sample",
+        "round": 2,
+        "warmup": false,
+        "wall": 6.297070570000869,
+        "npuRuns": 0,
+        "npuLoadPeakPct": 0,
+        "npuBusySamples": 0,
+        "loadSamples": 61,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 57.777,
+        "data": {
+          "text": "我想问我在滨海新区有房",
+          "audioSeconds": 6,
+          "encoderSeconds": 4.1604831,
+          "decoderSeconds": 2.1277517999999995,
+          "inferenceSeconds": 6.2882349,
+          "realTimeFactor": 1.04803915,
+          "requestSeconds": 6.2891668
+        }
+      },
+      {
+        "sample": "hotword",
+        "round": 2,
+        "warmup": false,
+        "wall": 8.726876282000376,
+        "npuRuns": 0,
+        "npuLoadPeakPct": 0,
+        "npuBusySamples": 0,
+        "loadSamples": 85,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 58.333,
+        "data": {
+          "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+          "audioSeconds": 7.9249375,
+          "encoderSeconds": 5.3812928,
+          "decoderSeconds": 3.333916900000001,
+          "inferenceSeconds": 8.7152097,
+          "realTimeFactor": 1.0997196760226817,
+          "requestSeconds": 8.7159508
+        }
+      },
+      {
+        "sample": "hotword",
+        "round": 3,
+        "warmup": false,
+        "wall": 9.728953259998889,
+        "npuRuns": 0,
+        "npuLoadPeakPct": 0,
+        "npuBusySamples": 0,
+        "loadSamples": 95,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 58.333,
+        "data": {
+          "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+          "audioSeconds": 7.9249375,
+          "encoderSeconds": 5.7602162,
+          "decoderSeconds": 3.9571673,
+          "inferenceSeconds": 9.7173835,
+          "realTimeFactor": 1.2261779351572173,
+          "requestSeconds": 9.718127
+        }
+      },
+      {
+        "sample": "sample",
+        "round": 3,
+        "warmup": false,
+        "wall": 6.590073000999837,
+        "npuRuns": 0,
+        "npuLoadPeakPct": 0,
+        "npuBusySamples": 0,
+        "loadSamples": 64,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 58.333,
+        "data": {
+          "text": "我想问我在滨海新区有房",
+          "audioSeconds": 6,
+          "encoderSeconds": 3.5661206,
+          "decoderSeconds": 3.0140318,
+          "inferenceSeconds": 6.5801524,
+          "realTimeFactor": 1.0966920666666666,
+          "requestSeconds": 6.5808655
+        }
+      },
+      {
+        "sample": "asr_example",
+        "round": 3,
+        "warmup": false,
+        "wall": 6.089189489999626,
+        "npuRuns": 0,
+        "npuLoadPeakPct": 0,
+        "npuBusySamples": 0,
+        "loadSamples": 60,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 58.333,
+        "data": {
+          "text": "欢迎大家来到魔搭社区进行体验。",
+          "audioSeconds": 4.5226875,
+          "encoderSeconds": 3.2705337,
+          "decoderSeconds": 2.8084458,
+          "inferenceSeconds": 6.0789795,
+          "realTimeFactor": 1.3441077898926246,
+          "requestSeconds": 6.0796276
+        }
+      }
+    ],
+    "fast-pin": [
+      {
+        "kind": "health",
+        "data": {
+          "status": "ready",
+          "product": "FunAsrNet",
+          "version": "1.0.2",
+          "runtime": "10.0.15",
+          "engine": "rk3568-npu-encoder-fp16",
+          "npuRuns": 294,
+          "npuWeightBytes": 465715200,
+          "neon": true,
+          "sdot": true,
+          "threads": 4,
+          "asrBusy": false,
+          "ttsBusy": false,
+          "activeSessions": 0,
+          "maxSessions": 4,
+          "asrWorkers": 1,
+          "asrQueued": 0,
+          "ttsWorkers": 1,
+          "ttsQueued": 0
+        },
+        "label": "fast-pin"
+      },
+      {
+        "sample": "asr_example",
+        "round": 0,
+        "warmup": true,
+        "wall": 5.228352793999875,
+        "npuRuns": 294,
+        "npuLoadPeakPct": 26,
+        "npuBusySamples": 19,
+        "loadSamples": 51,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 52.5,
+        "data": {
+          "text": "欢迎大家来到魔搭社区进行体验。",
+          "audioSeconds": 4.5226875,
+          "encoderSeconds": 2.0317461,
+          "decoderSeconds": 2.8763448000000005,
+          "inferenceSeconds": 4.9080909,
+          "realTimeFactor": 1.0852155714937193,
+          "requestSeconds": 4.9475674
+        }
+      },
+      {
+        "sample": "sample",
+        "round": 0,
+        "warmup": true,
+        "wall": 5.425791875999494,
+        "npuRuns": 294,
+        "npuLoadPeakPct": 30,
+        "npuBusySamples": 29,
+        "loadSamples": 53,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 52.5,
+        "data": {
+          "text": "我想问我在滨海新区有房",
+          "audioSeconds": 6,
+          "encoderSeconds": 2.3895408,
+          "decoderSeconds": 3.0226087,
+          "inferenceSeconds": 5.4121495,
+          "realTimeFactor": 0.9020249166666666,
+          "requestSeconds": 5.4134731
+        }
+      },
+      {
+        "sample": "hotword",
+        "round": 0,
+        "warmup": true,
+        "wall": 7.493848852000156,
+        "npuRuns": 294,
+        "npuLoadPeakPct": 31,
+        "npuBusySamples": 39,
+        "loadSamples": 73,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 53.125,
+        "data": {
+          "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+          "audioSeconds": 7.9249375,
+          "encoderSeconds": 3.2545523,
+          "decoderSeconds": 4.189382,
+          "inferenceSeconds": 7.4439343000000004,
+          "realTimeFactor": 0.9393051112390476,
+          "requestSeconds": 7.4447075
+        }
+      },
+      {
+        "sample": "hotword",
+        "round": 1,
+        "warmup": false,
+        "wall": 7.3387615109986655,
+        "npuRuns": 294,
+        "npuLoadPeakPct": 30,
+        "npuBusySamples": 38,
+        "loadSamples": 72,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 53.75,
+        "data": {
+          "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+          "audioSeconds": 7.9249375,
+          "encoderSeconds": 3.1514411,
+          "decoderSeconds": 4.1787592,
+          "inferenceSeconds": 7.3302003,
+          "realTimeFactor": 0.9249537046822135,
+          "requestSeconds": 7.3310153
+        }
+      },
+      {
+        "sample": "sample",
+        "round": 1,
+        "warmup": false,
+        "wall": 4.972206427000856,
+        "npuRuns": 294,
+        "npuLoadPeakPct": 29,
+        "npuBusySamples": 29,
+        "loadSamples": 49,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 53.75,
+        "data": {
+          "text": "我想问我在滨海新区有房",
+          "audioSeconds": 6,
+          "encoderSeconds": 2.6403519,
+          "decoderSeconds": 2.3226026999999996,
+          "inferenceSeconds": 4.9629546,
+          "realTimeFactor": 0.8271590999999999,
+          "requestSeconds": 4.963666
+        }
+      },
+      {
+        "sample": "asr_example",
+        "round": 1,
+        "warmup": false,
+        "wall": 5.125726273001419,
+        "npuRuns": 294,
+        "npuLoadPeakPct": 25,
+        "npuBusySamples": 29,
+        "loadSamples": 50,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 53.75,
+        "data": {
+          "text": "欢迎大家来到魔搭社区进行体验。",
+          "audioSeconds": 4.5226875,
+          "encoderSeconds": 2.0041081,
+          "decoderSeconds": 3.1138996,
+          "inferenceSeconds": 5.1180077,
+          "realTimeFactor": 1.1316297444826775,
+          "requestSeconds": 5.1187573
+        }
+      },
+      {
+        "sample": "asr_example",
+        "round": 2,
+        "warmup": false,
+        "wall": 4.937387948999458,
+        "npuRuns": 294,
+        "npuLoadPeakPct": 29,
+        "npuBusySamples": 29,
+        "loadSamples": 48,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 53.75,
+        "data": {
+          "text": "欢迎大家来到魔搭社区进行体验。",
+          "audioSeconds": 4.5226875,
+          "encoderSeconds": 1.7715867,
+          "decoderSeconds": 3.1566199999999993,
+          "inferenceSeconds": 4.9282067,
+          "realTimeFactor": 1.0896633251799952,
+          "requestSeconds": 4.9288909
+        }
+      },
+      {
+        "sample": "sample",
+        "round": 2,
+        "warmup": false,
+        "wall": 5.560933113998544,
+        "npuRuns": 294,
+        "npuLoadPeakPct": 26,
+        "npuBusySamples": 29,
+        "loadSamples": 54,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 53.75,
+        "data": {
+          "text": "我想问我在滨海新区有房",
+          "audioSeconds": 6,
+          "encoderSeconds": 2.5096928,
+          "decoderSeconds": 3.0429591,
+          "inferenceSeconds": 5.5526519,
+          "realTimeFactor": 0.9254419833333333,
+          "requestSeconds": 5.5533117
+        }
+      },
+      {
+        "sample": "hotword",
+        "round": 2,
+        "warmup": false,
+        "wall": 7.661782717999813,
+        "npuRuns": 294,
+        "npuLoadPeakPct": 30,
+        "npuBusySamples": 38,
+        "loadSamples": 75,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 54.375,
+        "data": {
+          "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+          "audioSeconds": 7.9249375,
+          "encoderSeconds": 3.04603,
+          "decoderSeconds": 4.607214,
+          "inferenceSeconds": 7.653244,
+          "realTimeFactor": 0.9657166381438339,
+          "requestSeconds": 7.6539321
+        }
+      },
+      {
+        "sample": "hotword",
+        "round": 3,
+        "warmup": false,
+        "wall": 7.05285997899955,
+        "npuRuns": 294,
+        "npuLoadPeakPct": 31,
+        "npuBusySamples": 38,
+        "loadSamples": 69,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 54.375,
+        "data": {
+          "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+          "audioSeconds": 7.9249375,
+          "encoderSeconds": 3.0644814,
+          "decoderSeconds": 3.9793953999999996,
+          "inferenceSeconds": 7.0438768,
+          "realTimeFactor": 0.8888242714847908,
+          "requestSeconds": 7.0444966
+        }
+      },
+      {
+        "sample": "sample",
+        "round": 3,
+        "warmup": false,
+        "wall": 5.343390100000761,
+        "npuRuns": 294,
+        "npuLoadPeakPct": 28,
+        "npuBusySamples": 39,
+        "loadSamples": 52,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 54.375,
+        "data": {
+          "text": "我想问我在滨海新区有房",
+          "audioSeconds": 6,
+          "encoderSeconds": 2.4615587,
+          "decoderSeconds": 2.8731886,
+          "inferenceSeconds": 5.3347473,
+          "realTimeFactor": 0.88912455,
+          "requestSeconds": 5.3354487
+        }
+      },
+      {
+        "sample": "asr_example",
+        "round": 3,
+        "warmup": false,
+        "wall": 4.682480632000079,
+        "npuRuns": 294,
+        "npuLoadPeakPct": 31,
+        "npuBusySamples": 20,
+        "loadSamples": 46,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 54.375,
+        "data": {
+          "text": "欢迎大家来到魔搭社区进行体验。",
+          "audioSeconds": 4.5226875,
+          "encoderSeconds": 1.854029,
+          "decoderSeconds": 2.8198546,
+          "inferenceSeconds": 4.6738836,
+          "realTimeFactor": 1.0334305874549148,
+          "requestSeconds": 4.6745151
+        }
+      }
+    ],
+    "fast-free": [
+      {
+        "kind": "health",
+        "data": {
+          "status": "ready",
+          "product": "FunAsrNet",
+          "version": "1.0.2",
+          "runtime": "10.0.15",
+          "engine": "rk3568-npu-encoder-fp16",
+          "npuRuns": 294,
+          "npuWeightBytes": 465715200,
+          "neon": true,
+          "sdot": true,
+          "threads": 4,
+          "asrBusy": false,
+          "ttsBusy": false,
+          "activeSessions": 0,
+          "maxSessions": 4,
+          "asrWorkers": 1,
+          "asrQueued": 0,
+          "ttsWorkers": 1,
+          "ttsQueued": 0
+        },
+        "label": "fast-free"
+      },
+      {
+        "sample": "asr_example",
+        "round": 0,
+        "warmup": true,
+        "wall": 4.940035629999329,
+        "npuRuns": 294,
+        "npuLoadPeakPct": 31,
+        "npuBusySamples": 29,
+        "loadSamples": 48,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 54.375,
+        "data": {
+          "text": "欢迎大家来到魔搭社区进行体验。",
+          "audioSeconds": 4.5226875,
+          "encoderSeconds": 1.7068995,
+          "decoderSeconds": 2.9066464,
+          "inferenceSeconds": 4.6135459,
+          "realTimeFactor": 1.0200894711385653,
+          "requestSeconds": 4.6547221
+        }
+      },
+      {
+        "sample": "sample",
+        "round": 0,
+        "warmup": true,
+        "wall": 4.714902076000726,
+        "npuRuns": 294,
+        "npuLoadPeakPct": 30,
+        "npuBusySamples": 29,
+        "loadSamples": 46,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 55.0,
+        "data": {
+          "text": "我想问我在滨海新区有房",
+          "audioSeconds": 6,
+          "encoderSeconds": 2.2168627,
+          "decoderSeconds": 2.4842299,
+          "inferenceSeconds": 4.7010926,
+          "realTimeFactor": 0.7835154333333333,
+          "requestSeconds": 4.7020566
+        }
+      },
+      {
+        "sample": "hotword",
+        "round": 0,
+        "warmup": true,
+        "wall": 7.099595992000104,
+        "npuRuns": 294,
+        "npuLoadPeakPct": 30,
+        "npuBusySamples": 38,
+        "loadSamples": 69,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 55.555,
+        "data": {
+          "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+          "audioSeconds": 7.9249375,
+          "encoderSeconds": 3.1746804,
+          "decoderSeconds": 3.9145703,
+          "inferenceSeconds": 7.0892507,
+          "realTimeFactor": 0.8945497298874596,
+          "requestSeconds": 7.0897351
+        }
+      },
+      {
+        "sample": "hotword",
+        "round": 1,
+        "warmup": false,
+        "wall": 6.953177983999922,
+        "npuRuns": 294,
+        "npuLoadPeakPct": 30,
+        "npuBusySamples": 39,
+        "loadSamples": 68,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 55.555,
+        "data": {
+          "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+          "audioSeconds": 7.9249375,
+          "encoderSeconds": 3.0691758,
+          "decoderSeconds": 3.8739605,
+          "inferenceSeconds": 6.9431363,
+          "realTimeFactor": 0.8761124362179512,
+          "requestSeconds": 6.9435788
+        }
+      },
+      {
+        "sample": "sample",
+        "round": 1,
+        "warmup": false,
+        "wall": 5.051696692000405,
+        "npuRuns": 294,
+        "npuLoadPeakPct": 30,
+        "npuBusySamples": 39,
+        "loadSamples": 49,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 55.555,
+        "data": {
+          "text": "我想问我在滨海新区有房",
+          "audioSeconds": 6,
+          "encoderSeconds": 2.2178634,
+          "decoderSeconds": 2.823623,
+          "inferenceSeconds": 5.0414864,
+          "realTimeFactor": 0.8402477333333334,
+          "requestSeconds": 5.0420648
+        }
+      },
+      {
+        "sample": "asr_example",
+        "round": 1,
+        "warmup": false,
+        "wall": 4.068662468000184,
+        "npuRuns": 294,
+        "npuLoadPeakPct": 29,
+        "npuBusySamples": 30,
+        "loadSamples": 40,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 55.555,
+        "data": {
+          "text": "欢迎大家来到魔搭社区进行体验。",
+          "audioSeconds": 4.5226875,
+          "encoderSeconds": 1.8228107,
+          "decoderSeconds": 2.2353545000000006,
+          "inferenceSeconds": 4.0581652,
+          "realTimeFactor": 0.897290648535854,
+          "requestSeconds": 4.0586742
+        }
+      },
+      {
+        "sample": "asr_example",
+        "round": 2,
+        "warmup": false,
+        "wall": 4.192796371000441,
+        "npuRuns": 294,
+        "npuLoadPeakPct": 29,
+        "npuBusySamples": 20,
+        "loadSamples": 41,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 55.555,
+        "data": {
+          "text": "欢迎大家来到魔搭社区进行体验。",
+          "audioSeconds": 4.5226875,
+          "encoderSeconds": 1.9568405,
+          "decoderSeconds": 2.2273065999999995,
+          "inferenceSeconds": 4.1841471,
+          "realTimeFactor": 0.9251461879689896,
+          "requestSeconds": 4.1845572
+        }
+      },
+      {
+        "sample": "sample",
+        "round": 2,
+        "warmup": false,
+        "wall": 5.150524918999508,
+        "npuRuns": 294,
+        "npuLoadPeakPct": 30,
+        "npuBusySamples": 29,
+        "loadSamples": 50,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 55.555,
+        "data": {
+          "text": "我想问我在滨海新区有房",
+          "audioSeconds": 6,
+          "encoderSeconds": 2.2798125,
+          "decoderSeconds": 2.8195419999999998,
+          "inferenceSeconds": 5.0993545,
+          "realTimeFactor": 0.8498924166666666,
+          "requestSeconds": 5.0998967
+        }
+      },
+      {
+        "sample": "hotword",
+        "round": 2,
+        "warmup": false,
+        "wall": 6.639243249001083,
+        "npuRuns": 294,
+        "npuLoadPeakPct": 31,
+        "npuBusySamples": 38,
+        "loadSamples": 65,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 55.555,
+        "data": {
+          "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+          "audioSeconds": 7.9249375,
+          "encoderSeconds": 2.8897481,
+          "decoderSeconds": 3.7390043,
+          "inferenceSeconds": 6.6287524,
+          "realTimeFactor": 0.8364422306169607,
+          "requestSeconds": 6.6291266
+        }
+      },
+      {
+        "sample": "hotword",
+        "round": 3,
+        "warmup": false,
+        "wall": 6.680297877001067,
+        "npuRuns": 294,
+        "npuLoadPeakPct": 31,
+        "npuBusySamples": 29,
+        "loadSamples": 65,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 55.555,
+        "data": {
+          "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+          "audioSeconds": 7.9249375,
+          "encoderSeconds": 3.0427964,
+          "decoderSeconds": 3.6254102000000006,
+          "inferenceSeconds": 6.6682066,
+          "realTimeFactor": 0.841420717829005,
+          "requestSeconds": 6.6685327
+        }
+      },
+      {
+        "sample": "sample",
+        "round": 3,
+        "warmup": false,
+        "wall": 5.123119227999268,
+        "npuRuns": 294,
+        "npuLoadPeakPct": 29,
+        "npuBusySamples": 30,
+        "loadSamples": 50,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 56.111,
+        "data": {
+          "text": "我想问我在滨海新区有房",
+          "audioSeconds": 6,
+          "encoderSeconds": 2.2584532,
+          "decoderSeconds": 2.8546806,
+          "inferenceSeconds": 5.1131338,
+          "realTimeFactor": 0.8521889666666667,
+          "requestSeconds": 5.1135518
+        }
+      },
+      {
+        "sample": "asr_example",
+        "round": 3,
+        "warmup": false,
+        "wall": 4.602553237000393,
+        "npuRuns": 294,
+        "npuLoadPeakPct": 30,
+        "npuBusySamples": 29,
+        "loadSamples": 45,
+        "npuMHz": [
+          600
+        ],
+        "maxTempC": 55.555,
+        "data": {
+          "text": "欢迎大家来到魔搭社区进行体验。",
+          "audioSeconds": 4.5226875,
+          "encoderSeconds": 1.7314169,
+          "decoderSeconds": 2.8622933999999995,
+          "inferenceSeconds": 4.5937103,
+          "realTimeFactor": 1.0157036717659578,
+          "requestSeconds": 4.5941175
+        }
+      }
+    ]
+  },
+  "pilotTranscribe": {
+    "cpu-initial": [
+      {
+        "kind": "load",
+        "engine": "csharp-cpu",
+        "seconds": 18.4166887,
+        "runtime": "10.0.15",
+        "encoder": "/asr/models/funasr-encoder-f16.gguf",
+        "decoder": "/asr/models/qwen3-0.6b-q8_0.gguf",
+        "gpuCacheBytes": 0,
+        "promptCache": true
+      },
+      {
+        "kind": "asr",
+        "engine": "csharp-cpu",
+        "iteration": 0,
+        "warmup": true,
+        "seconds": 8.7363706,
+        "audioSeconds": 6,
+        "Text": "我想问我在滨海新区有房",
+        "GeneratedTokens": 7,
+        "EncoderSeconds": 4.8987111,
+        "DecoderSeconds": 3.7984177,
+        "PrefillSeconds": 1.7462776,
+        "GenerationSeconds": 2.0521401,
+        "temperatureBefore": 46.111,
+        "temperatureAfter": 47.777,
+        "frequencyBefore": [],
+        "frequencyAfter": [],
+        "cooldownSeconds": 0.012729,
+        "peakRssBytes": 3493785600
+      },
+      {
+        "kind": "asr",
+        "engine": "csharp-cpu",
+        "iteration": 1,
+        "warmup": false,
+        "seconds": 6.4587522,
+        "audioSeconds": 6,
+        "Text": "我想问我在滨海新区有房",
+        "GeneratedTokens": 7,
+        "EncoderSeconds": 3.6757233,
+        "DecoderSeconds": 2.7826048,
+        "PrefillSeconds": 0.8437810000000003,
+        "GenerationSeconds": 1.9388237999999998,
+        "temperatureBefore": 46.666,
+        "temperatureAfter": 51.25,
+        "frequencyBefore": [],
+        "frequencyAfter": [],
+        "cooldownSeconds": 0.000375,
+        "peakRssBytes": 3493785600
+      },
+      {
+        "kind": "asr",
+        "engine": "csharp-cpu",
+        "iteration": 2,
+        "warmup": false,
+        "seconds": 6.3876607,
+        "audioSeconds": 6,
+        "Text": "我想问我在滨海新区有房",
+        "GeneratedTokens": 7,
+        "EncoderSeconds": 3.3570212,
+        "DecoderSeconds": 3.0303645,
+        "PrefillSeconds": 1.2018639000000002,
+        "GenerationSeconds": 1.8285006,
+        "temperatureBefore": 51.25,
+        "temperatureAfter": 51.875,
+        "frequencyBefore": [],
+        "frequencyAfter": [],
+        "cooldownSeconds": 0.0001837,
+        "peakRssBytes": 3493785600
+      },
+      {
+        "kind": "asr",
+        "engine": "csharp-cpu",
+        "iteration": 3,
+        "warmup": false,
+        "seconds": 6.7121495,
+        "audioSeconds": 6,
+        "Text": "我想问我在滨海新区有房",
+        "GeneratedTokens": 7,
+        "EncoderSeconds": 3.2972498,
+        "DecoderSeconds": 3.4146489,
+        "PrefillSeconds": 1.3750747000000003,
+        "GenerationSeconds": 2.0395741999999997,
+        "temperatureBefore": 51.875,
+        "temperatureAfter": 51.25,
+        "frequencyBefore": [],
+        "frequencyAfter": [],
+        "cooldownSeconds": 0.0001621,
+        "peakRssBytes": 3493785600
+      }
+    ],
+    "npu-trial": [
+      {
+        "kind": "load",
+        "engine": "rk3568-npu-encoder",
+        "seconds": 18.0526262,
+        "runtime": "10.0.15",
+        "encoder": "/asr/models/funasr-encoder-f16.gguf",
+        "decoder": "/asr/models/qwen3-0.6b-q8_0.gguf",
+        "gpuCacheBytes": 0,
+        "promptCache": true
+      },
+      {
+        "kind": "asr",
+        "engine": "rk3568-npu-encoder",
+        "npuDeviceRuns": 882,
+        "npuCachedWeightBytes": 465715200,
+        "iteration": 0,
+        "warmup": true,
+        "seconds": 26.1215554,
+        "audioSeconds": 6,
+        "Text": "我想问我在滨海新区有房",
+        "GeneratedTokens": 7,
+        "EncoderSeconds": 22.8790253,
+        "DecoderSeconds": 3.2040319000000004,
+        "PrefillSeconds": 1.7950776000000026,
+        "GenerationSeconds": 1.4089542999999978,
+        "temperatureBefore": 47.222,
+        "temperatureAfter": 48.888,
+        "frequencyBefore": [
+          1992000
+        ],
+        "frequencyAfter": [
+          1992000
+        ],
+        "cooldownSeconds": 0.0091525,
+        "peakRssBytes": 3956023296
+      },
+      {
+        "kind": "asr",
+        "engine": "rk3568-npu-encoder",
+        "npuDeviceRuns": 1764,
+        "npuCachedWeightBytes": 465715200,
+        "iteration": 1,
+        "warmup": false,
+        "seconds": 6.7649936,
+        "audioSeconds": 6,
+        "Text": "我想问我在滨海新区有房",
+        "GeneratedTokens": 7,
+        "EncoderSeconds": 4.6980563,
+        "DecoderSeconds": 2.0665996,
+        "PrefillSeconds": 0.7969111,
+        "GenerationSeconds": 1.2696885,
+        "temperatureBefore": 48.333,
+        "temperatureAfter": 52.5,
+        "frequencyBefore": [
+          1992000
+        ],
+        "frequencyAfter": [
+          1992000
+        ],
+        "cooldownSeconds": 0.0004272,
+        "peakRssBytes": 3956695040
+      },
+      {
+        "kind": "asr",
+        "engine": "rk3568-npu-encoder",
+        "npuDeviceRuns": 2646,
+        "npuCachedWeightBytes": 465715200,
+        "iteration": 2,
+        "warmup": false,
+        "seconds": 6.3539737,
+        "audioSeconds": 6,
+        "Text": "我想问我在滨海新区有房",
+        "GeneratedTokens": 7,
+        "EncoderSeconds": 4.0043908,
+        "DecoderSeconds": 2.3493166,
+        "PrefillSeconds": 1.0659171,
+        "GenerationSeconds": 1.2833994999999998,
+        "temperatureBefore": 53.125,
+        "temperatureAfter": 52.5,
+        "frequencyBefore": [
+          1992000
+        ],
+        "frequencyAfter": [
+          1992000
+        ],
+        "cooldownSeconds": 0.0001843,
+        "peakRssBytes": 3956695040
+      },
+      {
+        "kind": "asr",
+        "engine": "rk3568-npu-encoder",
+        "npuDeviceRuns": 3528,
+        "npuCachedWeightBytes": 465715200,
+        "iteration": 3,
+        "warmup": false,
+        "seconds": 7.1868986,
+        "audioSeconds": 6,
+        "Text": "我想问我在滨海新区有房",
+        "GeneratedTokens": 7,
+        "EncoderSeconds": 4.4837968,
+        "DecoderSeconds": 2.7028494999999992,
+        "PrefillSeconds": 0.7749036,
+        "GenerationSeconds": 1.9279458999999992,
+        "temperatureBefore": 52.5,
+        "temperatureAfter": 52.5,
+        "frequencyBefore": [
+          1992000
+        ],
+        "frequencyAfter": [
+          1992000
+        ],
+        "cooldownSeconds": 0.0001677,
+        "peakRssBytes": 3956695040
+      }
+    ],
+    "native-trial": [
+      {
+        "kind": "load",
+        "engine": "rk3568-npu-encoder",
+        "seconds": 18.2213963,
+        "runtime": "10.0.15",
+        "encoder": "/asr/models/funasr-encoder-f16.gguf",
+        "decoder": "/asr/models/qwen3-0.6b-q8_0.gguf",
+        "gpuCacheBytes": 0,
+        "promptCache": true
+      },
+      {
+        "kind": "asr",
+        "engine": "rk3568-npu-encoder",
+        "npuDeviceRuns": 294,
+        "npuCachedWeightBytes": 465715200,
+        "iteration": 0,
+        "warmup": true,
+        "seconds": 31.6054808,
+        "audioSeconds": 6,
+        "Text": "我想问我在滨海新区有房",
+        "GeneratedTokens": 7,
+        "EncoderSeconds": 27.5782323,
+        "DecoderSeconds": 3.993255399999999,
+        "PrefillSeconds": 2.5938936000000012,
+        "GenerationSeconds": 1.3993617999999977,
+        "temperatureBefore": 47.777,
+        "temperatureAfter": 48.888,
+        "frequencyBefore": [
+          1992000
+        ],
+        "frequencyAfter": [
+          1992000
+        ],
+        "cooldownSeconds": 0.0107019,
+        "peakRssBytes": 3990949888
+      },
+      {
+        "kind": "asr",
+        "engine": "rk3568-npu-encoder",
+        "npuDeviceRuns": 588,
+        "npuCachedWeightBytes": 465715200,
+        "iteration": 1,
+        "warmup": false,
+        "seconds": 8.0644166,
+        "audioSeconds": 6,
+        "Text": "我想问我在滨海新区有房",
+        "GeneratedTokens": 7,
+        "EncoderSeconds": 5.6636409,
+        "DecoderSeconds": 2.4004068,
+        "PrefillSeconds": 1.0373221,
+        "GenerationSeconds": 1.3630847,
+        "temperatureBefore": 47.777,
+        "temperatureAfter": 52.5,
+        "frequencyBefore": [
+          1992000
+        ],
+        "frequencyAfter": [
+          1992000
+        ],
+        "cooldownSeconds": 0.0003931,
+        "peakRssBytes": 3991625728
+      },
+      {
+        "kind": "asr",
+        "engine": "rk3568-npu-encoder",
+        "npuDeviceRuns": 882,
+        "npuCachedWeightBytes": 465715200,
+        "iteration": 2,
+        "warmup": false,
+        "seconds": 7.8225697,
+        "audioSeconds": 6,
+        "Text": "我想问我在滨海新区有房",
+        "GeneratedTokens": 7,
+        "EncoderSeconds": 5.1880026,
+        "DecoderSeconds": 2.6342841000000004,
+        "PrefillSeconds": 0.7808337000000005,
+        "GenerationSeconds": 1.8534503999999998,
+        "temperatureBefore": 52.5,
+        "temperatureAfter": 50.625,
+        "frequencyBefore": [
+          1992000
+        ],
+        "frequencyAfter": [
+          1992000
+        ],
+        "cooldownSeconds": 0.000151,
+        "peakRssBytes": 3991625728
+      },
+      {
+        "kind": "asr",
+        "engine": "rk3568-npu-encoder",
+        "npuDeviceRuns": 1176,
+        "npuCachedWeightBytes": 465715200,
+        "iteration": 3,
+        "warmup": false,
+        "seconds": 7.8169404,
+        "audioSeconds": 6,
+        "Text": "我想问我在滨海新区有房",
+        "GeneratedTokens": 7,
+        "EncoderSeconds": 5.1452214,
+        "DecoderSeconds": 2.6714320000000003,
+        "PrefillSeconds": 1.3984714,
+        "GenerationSeconds": 1.2729606000000002,
+        "temperatureBefore": 50.625,
+        "temperatureAfter": 52.5,
+        "frequencyBefore": [
+          1992000
+        ],
+        "frequencyAfter": [
+          1992000
+        ],
+        "cooldownSeconds": 0.0002415,
+        "peakRssBytes": 3991625728
+      }
+    ],
+    "exact-trial": [
+      {
+        "kind": "load",
+        "engine": "rk3568-npu-encoder",
+        "seconds": 18.3124454,
+        "runtime": "10.0.15",
+        "encoder": "/asr/models/funasr-encoder-f16.gguf",
+        "decoder": "/asr/models/qwen3-0.6b-q8_0.gguf",
+        "gpuCacheBytes": 0,
+        "promptCache": true
+      },
+      {
+        "kind": "asr",
+        "engine": "rk3568-npu-encoder",
+        "npuDeviceRuns": 294,
+        "npuCachedWeightBytes": 465715200,
+        "iteration": 0,
+        "warmup": true,
+        "seconds": 31.4918347,
+        "audioSeconds": 6,
+        "Text": "我想问我在滨海新区有房",
+        "GeneratedTokens": 7,
+        "EncoderSeconds": 27.7203557,
+        "DecoderSeconds": 3.7372446000000004,
+        "PrefillSeconds": 2.3484216999999994,
+        "GenerationSeconds": 1.388822900000001,
+        "temperatureBefore": 46.666,
+        "temperatureAfter": 49.444,
+        "frequencyBefore": [
+          1992000
+        ],
+        "frequencyAfter": [
+          1992000
+        ],
+        "cooldownSeconds": 0.0112175,
+        "peakRssBytes": 3972980736
+      },
+      {
+        "kind": "asr",
+        "engine": "rk3568-npu-encoder",
+        "npuDeviceRuns": 588,
+        "npuCachedWeightBytes": 465715200,
+        "iteration": 1,
+        "warmup": false,
+        "seconds": 7.4570307,
+        "audioSeconds": 6,
+        "Text": "我想问我在滨海新区有房",
+        "GeneratedTokens": 7,
+        "EncoderSeconds": 5.3823004,
+        "DecoderSeconds": 2.0743796999999997,
+        "PrefillSeconds": 0.7705292999999998,
+        "GenerationSeconds": 1.3038504,
+        "temperatureBefore": 47.777,
+        "temperatureAfter": 52.5,
+        "frequencyBefore": [
+          1992000
+        ],
+        "frequencyAfter": [
+          1992000
+        ],
+        "cooldownSeconds": 0.0004089,
+        "peakRssBytes": 3973652480
+      },
+      {
+        "kind": "asr",
+        "engine": "rk3568-npu-encoder",
+        "npuDeviceRuns": 882,
+        "npuCachedWeightBytes": 465715200,
+        "iteration": 2,
+        "warmup": false,
+        "seconds": 8.288177,
+        "audioSeconds": 6,
+        "Text": "我想问我在滨海新区有房",
+        "GeneratedTokens": 7,
+        "EncoderSeconds": 5.2027773,
+        "DecoderSeconds": 3.0851084,
+        "PrefillSeconds": 1.0728191000000002,
+        "GenerationSeconds": 2.0122893,
+        "temperatureBefore": 52.5,
+        "temperatureAfter": 52.5,
+        "frequencyBefore": [
+          1992000
+        ],
+        "frequencyAfter": [
+          1992000
+        ],
+        "cooldownSeconds": 0.0001977,
+        "peakRssBytes": 3973652480
+      },
+      {
+        "kind": "asr",
+        "engine": "rk3568-npu-encoder",
+        "npuDeviceRuns": 1176,
+        "npuCachedWeightBytes": 465715200,
+        "iteration": 3,
+        "warmup": false,
+        "seconds": 7.6942183,
+        "audioSeconds": 6,
+        "Text": "我想问我在滨海新区有房",
+        "GeneratedTokens": 7,
+        "EncoderSeconds": 5.0692107,
+        "DecoderSeconds": 2.6247552999999995,
+        "PrefillSeconds": 1.3042194,
+        "GenerationSeconds": 1.3205358999999994,
+        "temperatureBefore": 52.5,
+        "temperatureAfter": 53.125,
+        "frequencyBefore": [
+          1992000
+        ],
+        "frequencyAfter": [
+          1992000
+        ],
+        "cooldownSeconds": 0.0001712,
+        "peakRssBytes": 3973652480
+      }
+    ],
+    "rows-trial": [
+      {
+        "kind": "load",
+        "engine": "rk3568-npu-encoder",
+        "seconds": 18.4104058,
+        "runtime": "10.0.15",
+        "encoder": "/asr/models/funasr-encoder-f16.gguf",
+        "decoder": "/asr/models/qwen3-0.6b-q8_0.gguf",
+        "gpuCacheBytes": 0,
+        "promptCache": true
+      },
+      {
+        "kind": "asr",
+        "engine": "rk3568-npu-encoder",
+        "npuDeviceRuns": 294,
+        "npuCachedWeightBytes": 465715200,
+        "iteration": 0,
+        "warmup": true,
+        "seconds": 31.2874766,
+        "audioSeconds": 6,
+        "Text": "我想问我在滨海新区有房",
+        "GeneratedTokens": 7,
+        "EncoderSeconds": 27.2995369,
+        "DecoderSeconds": 3.952702500000001,
+        "PrefillSeconds": 1.9264213000000012,
+        "GenerationSeconds": 2.0262811999999997,
+        "temperatureBefore": 48.333,
+        "temperatureAfter": 49.444,
+        "frequencyBefore": [
+          1992000
+        ],
+        "frequencyAfter": [
+          1992000
+        ],
+        "cooldownSeconds": 0.010648,
+        "peakRssBytes": 3989061632
+      },
+      {
+        "kind": "asr",
+        "engine": "rk3568-npu-encoder",
+        "npuDeviceRuns": 588,
+        "npuCachedWeightBytes": 465715200,
+        "iteration": 1,
+        "warmup": false,
+        "seconds": 6.0714787,
+        "audioSeconds": 6,
+        "Text": "我想问我在滨海新区有房",
+        "GeneratedTokens": 7,
+        "EncoderSeconds": 3.3168835,
+        "DecoderSeconds": 2.7542794,
+        "PrefillSeconds": 1.4307487,
+        "GenerationSeconds": 1.3235307,
+        "temperatureBefore": 47.777,
+        "temperatureAfter": 53.125,
+        "frequencyBefore": [
+          1992000
+        ],
+        "frequencyAfter": [
+          1992000
+        ],
+        "cooldownSeconds": 0.000378,
+        "peakRssBytes": 3991617536
+      },
+      {
+        "kind": "asr",
+        "engine": "rk3568-npu-encoder",
+        "npuDeviceRuns": 882,
+        "npuCachedWeightBytes": 465715200,
+        "iteration": 2,
+        "warmup": false,
+        "seconds": 6.228058,
+        "audioSeconds": 6,
+        "Text": "我想问我在滨海新区有房",
+        "GeneratedTokens": 7,
+        "EncoderSeconds": 3.603731,
+        "DecoderSeconds": 2.6240587,
+        "PrefillSeconds": 1.3241148000000003,
+        "GenerationSeconds": 1.2999438999999997,
+        "temperatureBefore": 53.125,
+        "temperatureAfter": 53.125,
+        "frequencyBefore": [
+          1992000
+        ],
+        "frequencyAfter": [
+          1992000
+        ],
+        "cooldownSeconds": 0.0002038,
+        "peakRssBytes": 3991617536
+      },
+      {
+        "kind": "asr",
+        "engine": "rk3568-npu-encoder",
+        "npuDeviceRuns": 1176,
+        "npuCachedWeightBytes": 465715200,
+        "iteration": 3,
+        "warmup": false,
+        "seconds": 6.0286481,
+        "audioSeconds": 6,
+        "Text": "我想问我在滨海新区有房",
+        "GeneratedTokens": 7,
+        "EncoderSeconds": 3.5304227,
+        "DecoderSeconds": 2.4979422,
+        "PrefillSeconds": 1.1937596,
+        "GenerationSeconds": 1.3041825999999999,
+        "temperatureBefore": 53.125,
+        "temperatureAfter": 53.125,
+        "frequencyBefore": [
+          1992000
+        ],
+        "frequencyAfter": [
+          1992000
+        ],
+        "cooldownSeconds": 0.0001429,
+        "peakRssBytes": 3991617536
+      }
+    ],
+    "fast-trial": [
+      {
+        "kind": "load",
+        "engine": "rk3568-npu-encoder-fp16",
+        "seconds": 18.2747649,
+        "runtime": "10.0.15",
+        "encoder": "/asr/models/funasr-encoder-f16.gguf",
+        "decoder": "/asr/models/qwen3-0.6b-q8_0.gguf",
+        "gpuCacheBytes": 0,
+        "promptCache": true
+      },
+      {
+        "kind": "asr",
+        "engine": "rk3568-npu-encoder-fp16",
+        "npuDeviceRuns": 294,
+        "npuCachedWeightBytes": 465715200,
+        "iteration": 0,
+        "warmup": true,
+        "seconds": 27.0690551,
+        "audioSeconds": 6,
+        "Text": "我想问我在滨海新区有房",
+        "GeneratedTokens": 7,
+        "EncoderSeconds": 23.1641673,
+        "DecoderSeconds": 3.8630650000000024,
+        "PrefillSeconds": 2.4661659,
+        "GenerationSeconds": 1.3968991000000024,
+        "temperatureBefore": 47.222,
+        "temperatureAfter": 49.444,
+        "frequencyBefore": [
+          1992000
+        ],
+        "frequencyAfter": [
+          1992000
+        ],
+        "cooldownSeconds": 0.0087869,
+        "peakRssBytes": 3964776448
+      },
+      {
+        "kind": "asr",
+        "engine": "rk3568-npu-encoder-fp16",
+        "npuDeviceRuns": 588,
+        "npuCachedWeightBytes": 465715200,
+        "iteration": 1,
+        "warmup": false,
+        "seconds": 4.7928522,
+        "audioSeconds": 6,
+        "Text": "我想问我在滨海新区有房",
+        "GeneratedTokens": 7,
+        "EncoderSeconds": 1.8888264,
+        "DecoderSeconds": 2.9036956,
+        "PrefillSeconds": 0.7897213000000003,
+        "GenerationSeconds": 2.1139742999999998,
+        "temperatureBefore": 48.333,
+        "temperatureAfter": 53.125,
+        "frequencyBefore": [
+          1992000
+        ],
+        "frequencyAfter": [
+          1992000
+        ],
+        "cooldownSeconds": 0.0003911,
+        "peakRssBytes": 3965448192
+      },
+      {
+        "kind": "asr",
+        "engine": "rk3568-npu-encoder-fp16",
+        "npuDeviceRuns": 882,
+        "npuCachedWeightBytes": 465715200,
+        "iteration": 2,
+        "warmup": false,
+        "seconds": 3.8859031,
+        "audioSeconds": 6,
+        "Text": "我想问我在滨海新区有房",
+        "GeneratedTokens": 7,
+        "EncoderSeconds": 1.8036071,
+        "DecoderSeconds": 2.0820166,
+        "PrefillSeconds": 0.781325,
+        "GenerationSeconds": 1.3006916000000002,
+        "temperatureBefore": 53.125,
+        "temperatureAfter": 53.75,
+        "frequencyBefore": [
+          1992000
+        ],
+        "frequencyAfter": [
+          1992000
+        ],
+        "cooldownSeconds": 0.0002578,
+        "peakRssBytes": 3965448192
+      },
+      {
+        "kind": "asr",
+        "engine": "rk3568-npu-encoder-fp16",
+        "npuDeviceRuns": 1176,
+        "npuCachedWeightBytes": 465715200,
+        "iteration": 3,
+        "warmup": false,
+        "seconds": 4.5806171,
+        "audioSeconds": 6,
+        "Text": "我想问我在滨海新区有房",
+        "GeneratedTokens": 7,
+        "EncoderSeconds": 2.5139922,
+        "DecoderSeconds": 2.0663417,
+        "PrefillSeconds": 0.7811577999999999,
+        "GenerationSeconds": 1.2851839000000003,
+        "temperatureBefore": 53.75,
+        "temperatureAfter": 53.75,
+        "frequencyBefore": [
+          1992000
+        ],
+        "frequencyAfter": [
+          1992000
+        ],
+        "cooldownSeconds": 0.0001665,
+        "peakRssBytes": 3965448192
+      }
+    ]
+  },
+  "nativeParity": {
+    "sample": {
+      "logits-7.f32": {
+        "count": 151936,
+        "maxAbs": 0.22946643829345703,
+        "rmse": 0.043309461616919474,
+        "cpuToken": 151645,
+        "npuToken": 151645
+      },
+      "logits-1.f32": {
+        "count": 151936,
+        "maxAbs": 0.3237924575805664,
+        "rmse": 0.11042561543721788,
+        "cpuToken": 56007,
+        "npuToken": 56007
+      },
+      "tp_norm.f32": {
+        "count": 51200,
+        "maxAbs": 4.5299530029296875e-06,
+        "rmse": 3.815160150291022e-07
+      },
+      "qwen_layer0.f32": {
+        "count": 18432,
+        "maxAbs": 0.0,
+        "rmse": 0.0
+      },
+      "logits-0.f32": {
+        "count": 151936,
+        "maxAbs": 0.2740058898925781,
+        "rmse": 0.07008214827997276,
+        "cpuToken": 104100,
+        "npuToken": 104100
+      },
+      "logits-3.f32": {
+        "count": 151936,
+        "maxAbs": 0.2285609245300293,
+        "rmse": 0.05825832732425905,
+        "cpuToken": 110873,
+        "npuToken": 110873
+      },
+      "logits-6.f32": {
+        "count": 151936,
+        "maxAbs": 0.2364216446876526,
+        "rmse": 0.0513022263694731,
+        "cpuToken": 99218,
+        "npuToken": 99218
+      },
+      "logits-4.f32": {
+        "count": 151936,
+        "maxAbs": 0.19168615341186523,
+        "rmse": 0.039189791866228965,
+        "cpuToken": 104879,
+        "npuToken": 104879
+      },
+      "encoder0.f32": {
+        "count": 51200,
+        "maxAbs": 0.000213623046875,
+        "rmse": 9.122670318441304e-06
+      },
+      "logits-2.f32": {
+        "count": 151936,
+        "maxAbs": 0.26152992248535156,
+        "rmse": 0.056393768919229266,
+        "cpuToken": 104786,
+        "npuToken": 104786
+      },
+      "adaptor.f32": {
+        "count": 102400,
+        "maxAbs": 0.00054931640625,
+        "rmse": 4.3015640278755376e-05
+      },
+      "fbank.f32": {
+        "count": 56000,
+        "maxAbs": 0.0,
+        "rmse": 0.0
+      },
+      "logits-5.f32": {
+        "count": 151936,
+        "maxAbs": 0.3240528106689453,
+        "rmse": 0.09679678291739661,
+        "cpuToken": 18830,
+        "npuToken": 18830
+      },
+      "after_norm.f32": {
+        "count": 51200,
+        "maxAbs": 2.5272369384765625e-05,
+        "rmse": 1.3223193046499084e-06
+      }
+    },
+    "asr_example": {
+      "logits-7.f32": {
+        "count": 151936,
+        "maxAbs": 0.3384075164794922,
+        "rmse": 0.11043910957972201,
+        "cpuToken": 1773,
+        "npuToken": 1773
+      },
+      "logits-1.f32": {
+        "count": 151936,
+        "maxAbs": 0.3465862274169922,
+        "rmse": 0.13421527065215316,
+        "cpuToken": 104071,
+        "npuToken": 104071
+      },
+      "tp_norm.f32": {
+        "count": 38400,
+        "maxAbs": 2.1457672119140625e-06,
+        "rmse": 2.8302113227714794e-07
+      },
+      "qwen_layer0.f32": {
+        "count": 18432,
+        "maxAbs": 0.0,
+        "rmse": 0.0
+      },
+      "logits-0.f32": {
+        "count": 151936,
+        "maxAbs": 0.1936016082763672,
+        "rmse": 0.048122684886136795,
+        "cpuToken": 116413,
+        "npuToken": 116413
+      },
+      "logits-3.f32": {
+        "count": 151936,
+        "maxAbs": 0.34961700439453125,
+        "rmse": 0.1576840407672622,
+        "cpuToken": 100095,
+        "npuToken": 100095
+      },
+      "logits-8.f32": {
+        "count": 151936,
+        "maxAbs": 0.26062679290771484,
+        "rmse": 0.04691813527066685,
+        "cpuToken": 151645,
+        "npuToken": 151645
+      },
+      "logits-6.f32": {
+        "count": 151936,
+        "maxAbs": 0.25078487396240234,
+        "rmse": 0.05187735465096578,
+        "cpuToken": 101904,
+        "npuToken": 101904
+      },
+      "logits-4.f32": {
+        "count": 151936,
+        "maxAbs": 0.3770558685064316,
+        "rmse": 0.04683651104640556,
+        "cpuToken": 103935,
+        "npuToken": 103935
+      },
+      "encoder0.f32": {
+        "count": 38400,
+        "maxAbs": 0.00028228759765625,
+        "rmse": 1.0310806234238785e-05
+      },
+      "logits-2.f32": {
+        "count": 151936,
+        "maxAbs": 0.26018524169921875,
+        "rmse": 0.06520773444423915,
+        "cpuToken": 99827,
+        "npuToken": 99827
+      },
+      "adaptor.f32": {
+        "count": 76800,
+        "maxAbs": 0.0006103515625,
+        "rmse": 4.376802132593884e-05
+      },
+      "fbank.f32": {
+        "count": 42000,
+        "maxAbs": 0.0,
+        "rmse": 0.0
+      },
+      "logits-5.f32": {
+        "count": 151936,
+        "maxAbs": 0.19424819946289062,
+        "rmse": 0.05937782900051161,
+        "cpuToken": 71817,
+        "npuToken": 71817
+      },
+      "after_norm.f32": {
+        "count": 38400,
+        "maxAbs": 1.71661376953125e-05,
+        "rmse": 1.1615084339509152e-06
+      }
+    },
+    "hotword": {
+      "logits-10.f32": {
+        "count": 151936,
+        "maxAbs": 0.4229574203491211,
+        "rmse": 0.07031205262693968,
+        "cpuToken": 100180,
+        "npuToken": 100180
+      },
+      "logits-9.f32": {
+        "count": 151936,
+        "maxAbs": 0.25718000531196594,
+        "rmse": 0.0721662973467928,
+        "cpuToken": 100601,
+        "npuToken": 100601
+      },
+      "logits-7.f32": {
+        "count": 151936,
+        "maxAbs": 0.22216582298278809,
+        "rmse": 0.04626013566715457,
+        "cpuToken": 45861,
+        "npuToken": 45861
+      },
+      "logits-1.f32": {
+        "count": 151936,
+        "maxAbs": 0.19168972969055176,
+        "rmse": 0.028645868486039772,
+        "cpuToken": 99185,
+        "npuToken": 99185
+      },
+      "tp_norm.f32": {
+        "count": 67584,
+        "maxAbs": 6.198883056640625e-06,
+        "rmse": 3.762901187376517e-07
+      },
+      "qwen_layer0.f32": {
+        "count": 18432,
+        "maxAbs": 0.0,
+        "rmse": 0.0
+      },
+      "logits-0.f32": {
+        "count": 151936,
+        "maxAbs": 0.23001956939697266,
+        "rmse": 0.07618038993417713,
+        "cpuToken": 104439,
+        "npuToken": 104439
+      },
+      "logits-3.f32": {
+        "count": 151936,
+        "maxAbs": 0.2270793914794922,
+        "rmse": 0.03459299387259018,
+        "cpuToken": 107338,
+        "npuToken": 107338
+      },
+      "logits-12.f32": {
+        "count": 151936,
+        "maxAbs": 0.2913846969604492,
+        "rmse": 0.03899505639974277,
+        "cpuToken": 151645,
+        "npuToken": 151645
+      },
+      "logits-11.f32": {
+        "count": 151936,
+        "maxAbs": 0.22163963317871094,
+        "rmse": 0.04909516495199089,
+        "cpuToken": 100140,
+        "npuToken": 100140
+      },
+      "logits-8.f32": {
+        "count": 151936,
+        "maxAbs": 0.22618341445922852,
+        "rmse": 0.04902222370593864,
+        "cpuToken": 102473,
+        "npuToken": 102473
+      },
+      "logits-6.f32": {
+        "count": 151936,
+        "maxAbs": 0.2228236198425293,
+        "rmse": 0.03862625470090576,
+        "cpuToken": 31838,
+        "npuToken": 31838
+      },
+      "logits-4.f32": {
+        "count": 151936,
+        "maxAbs": 0.37692129611968994,
+        "rmse": 0.17457326510561877,
+        "cpuToken": 105601,
+        "npuToken": 105601
+      },
+      "encoder0.f32": {
+        "count": 67584,
+        "maxAbs": 0.00026702880859375,
+        "rmse": 9.671157994329413e-06
+      },
+      "logits-2.f32": {
+        "count": 151936,
+        "maxAbs": 0.20597875118255615,
+        "rmse": 0.037806902911334886,
+        "cpuToken": 106583,
+        "npuToken": 106583
+      },
+      "adaptor.f32": {
+        "count": 135168,
+        "maxAbs": 0.0020751953125,
+        "rmse": 6.068470782108802e-05
+      },
+      "fbank.f32": {
+        "count": 73920,
+        "maxAbs": 0.0,
+        "rmse": 0.0
+      },
+      "logits-5.f32": {
+        "count": 151936,
+        "maxAbs": 0.2707691192626953,
+        "rmse": 0.06875814916525753,
+        "cpuToken": 99310,
+        "npuToken": 99310
+      },
+      "after_norm.f32": {
+        "count": 67584,
+        "maxAbs": 1.9073486328125e-05,
+        "rmse": 1.1222446482788991e-06
+      }
+    }
+  },
+  "fastParity": {
+    "sample": {
+      "logits-7.f32": {
+        "count": 151936,
+        "maxAbs": 0.23722457885742188,
+        "rmse": 0.04042974681940849,
+        "cpuToken": 151645,
+        "npuToken": 151645
+      },
+      "logits-1.f32": {
+        "count": 151936,
+        "maxAbs": 0.36392688751220703,
+        "rmse": 0.1246687370204795,
+        "cpuToken": 56007,
+        "npuToken": 56007
+      },
+      "tp_norm.f32": {
+        "count": 51200,
+        "maxAbs": 0.0022580623626708984,
+        "rmse": 0.0001309396467206051
+      },
+      "qwen_layer0.f32": {
+        "count": 18432,
+        "maxAbs": 0.0,
+        "rmse": 0.0
+      },
+      "logits-0.f32": {
+        "count": 151936,
+        "maxAbs": 0.463653564453125,
+        "rmse": 0.1536000642993396,
+        "cpuToken": 104100,
+        "npuToken": 104100
+      },
+      "logits-3.f32": {
+        "count": 151936,
+        "maxAbs": 0.33451032638549805,
+        "rmse": 0.05532303892341734,
+        "cpuToken": 110873,
+        "npuToken": 110873
+      },
+      "logits-6.f32": {
+        "count": 151936,
+        "maxAbs": 0.299835205078125,
+        "rmse": 0.053791161626194295,
+        "cpuToken": 99218,
+        "npuToken": 99218
+      },
+      "logits-4.f32": {
+        "count": 151936,
+        "maxAbs": 0.17689228057861328,
+        "rmse": 0.03657432667042077,
+        "cpuToken": 104879,
+        "npuToken": 104879
+      },
+      "encoder0.f32": {
+        "count": 51200,
+        "maxAbs": 0.03148651123046875,
+        "rmse": 0.0020380060835161686
+      },
+      "logits-2.f32": {
+        "count": 151936,
+        "maxAbs": 0.29352569580078125,
+        "rmse": 0.044373732859663,
+        "cpuToken": 104786,
+        "npuToken": 104786
+      },
+      "adaptor.f32": {
+        "count": 102400,
+        "maxAbs": 0.370086669921875,
+        "rmse": 0.013767050859822353
+      },
+      "fbank.f32": {
+        "count": 56000,
+        "maxAbs": 0.0,
+        "rmse": 0.0
+      },
+      "logits-5.f32": {
+        "count": 151936,
+        "maxAbs": 0.3485145568847656,
+        "rmse": 0.1478823826703156,
+        "cpuToken": 18830,
+        "npuToken": 18830
+      },
+      "after_norm.f32": {
+        "count": 51200,
+        "maxAbs": 0.011646747589111328,
+        "rmse": 0.00045680601038268996
+      }
+    },
+    "asr_example": {
+      "logits-7.f32": {
+        "count": 151936,
+        "maxAbs": 0.3221721649169922,
+        "rmse": 0.04839920498237258,
+        "cpuToken": 1773,
+        "npuToken": 1773
+      },
+      "logits-1.f32": {
+        "count": 151936,
+        "maxAbs": 0.18794727325439453,
+        "rmse": 0.046821688270660584,
+        "cpuToken": 104071,
+        "npuToken": 104071
+      },
+      "tp_norm.f32": {
+        "count": 38400,
+        "maxAbs": 0.0007681846618652344,
+        "rmse": 0.00010108455380633985
+      },
+      "qwen_layer0.f32": {
+        "count": 18432,
+        "maxAbs": 0.0,
+        "rmse": 0.0
+      },
+      "logits-0.f32": {
+        "count": 151936,
+        "maxAbs": 0.21642780303955078,
+        "rmse": 0.0888070816856781,
+        "cpuToken": 116413,
+        "npuToken": 116413
+      },
+      "logits-3.f32": {
+        "count": 151936,
+        "maxAbs": 0.27681446075439453,
+        "rmse": 0.07567641992733115,
+        "cpuToken": 100095,
+        "npuToken": 100095
+      },
+      "logits-8.f32": {
+        "count": 151936,
+        "maxAbs": 0.20351409912109375,
+        "rmse": 0.033589813354398056,
+        "cpuToken": 151645,
+        "npuToken": 151645
+      },
+      "logits-6.f32": {
+        "count": 151936,
+        "maxAbs": 0.21653318405151367,
+        "rmse": 0.05370696709895077,
+        "cpuToken": 101904,
+        "npuToken": 101904
+      },
+      "logits-4.f32": {
+        "count": 151936,
+        "maxAbs": 0.3208770751953125,
+        "rmse": 0.12145755207652217,
+        "cpuToken": 103935,
+        "npuToken": 103935
+      },
+      "encoder0.f32": {
+        "count": 38400,
+        "maxAbs": 0.042816162109375,
+        "rmse": 0.0021509456723171976
+      },
+      "logits-2.f32": {
+        "count": 151936,
+        "maxAbs": 0.37657082080841064,
+        "rmse": 0.1568460624743506,
+        "cpuToken": 99827,
+        "npuToken": 99827
+      },
+      "adaptor.f32": {
+        "count": 76800,
+        "maxAbs": 0.39361572265625,
+        "rmse": 0.013839579135305877
+      },
+      "fbank.f32": {
+        "count": 42000,
+        "maxAbs": 0.0,
+        "rmse": 0.0
+      },
+      "logits-5.f32": {
+        "count": 151936,
+        "maxAbs": 0.22617149353027344,
+        "rmse": 0.03009778997538673,
+        "cpuToken": 71817,
+        "npuToken": 71817
+      },
+      "after_norm.f32": {
+        "count": 38400,
+        "maxAbs": 0.004908561706542969,
+        "rmse": 0.0004716286037915344
+      }
+    },
+    "hotword": {
+      "logits-10.f32": {
+        "count": 151936,
+        "maxAbs": 0.3191101551055908,
+        "rmse": 0.11450147068302403,
+        "cpuToken": 100180,
+        "npuToken": 100180
+      },
+      "logits-9.f32": {
+        "count": 151936,
+        "maxAbs": 0.3627777099609375,
+        "rmse": 0.12918460821497918,
+        "cpuToken": 100601,
+        "npuToken": 100601
+      },
+      "logits-7.f32": {
+        "count": 151936,
+        "maxAbs": 0.23510265350341797,
+        "rmse": 0.04919447862340168,
+        "cpuToken": 45861,
+        "npuToken": 45861
+      },
+      "logits-1.f32": {
+        "count": 151936,
+        "maxAbs": 0.23376941680908203,
+        "rmse": 0.041089081982838234,
+        "cpuToken": 99185,
+        "npuToken": 99185
+      },
+      "tp_norm.f32": {
+        "count": 67584,
+        "maxAbs": 0.0025327205657958984,
+        "rmse": 0.00015372995353405645
+      },
+      "qwen_layer0.f32": {
+        "count": 18432,
+        "maxAbs": 0.0,
+        "rmse": 0.0
+      },
+      "logits-0.f32": {
+        "count": 151936,
+        "maxAbs": 0.22490322589874268,
+        "rmse": 0.11131412851903032,
+        "cpuToken": 104439,
+        "npuToken": 104439
+      },
+      "logits-3.f32": {
+        "count": 151936,
+        "maxAbs": 0.22135615348815918,
+        "rmse": 0.04445182271292852,
+        "cpuToken": 107338,
+        "npuToken": 107338
+      },
+      "logits-12.f32": {
+        "count": 151936,
+        "maxAbs": 0.46673011779785156,
+        "rmse": 0.0862535134732126,
+        "cpuToken": 151645,
+        "npuToken": 151645
+      },
+      "logits-11.f32": {
+        "count": 151936,
+        "maxAbs": 0.19138145446777344,
+        "rmse": 0.028086984913151772,
+        "cpuToken": 100140,
+        "npuToken": 100140
+      },
+      "logits-8.f32": {
+        "count": 151936,
+        "maxAbs": 0.2299351692199707,
+        "rmse": 0.04534798644099841,
+        "cpuToken": 102473,
+        "npuToken": 102473
+      },
+      "logits-6.f32": {
+        "count": 151936,
+        "maxAbs": 0.2147861123085022,
+        "rmse": 0.04171277573771851,
+        "cpuToken": 31838,
+        "npuToken": 31838
+      },
+      "logits-4.f32": {
+        "count": 151936,
+        "maxAbs": 0.28040599822998047,
+        "rmse": 0.02929616505226709,
+        "cpuToken": 105601,
+        "npuToken": 105601
+      },
+      "encoder0.f32": {
+        "count": 67584,
+        "maxAbs": 0.036102294921875,
+        "rmse": 0.0022360892886636413
+      },
+      "logits-2.f32": {
+        "count": 151936,
+        "maxAbs": 0.20995235443115234,
+        "rmse": 0.03972948590452944,
+        "cpuToken": 106583,
+        "npuToken": 106583
+      },
+      "adaptor.f32": {
+        "count": 135168,
+        "maxAbs": 0.21929931640625,
+        "rmse": 0.014786908077686687
+      },
+      "fbank.f32": {
+        "count": 73920,
+        "maxAbs": 0.0,
+        "rmse": 0.0
+      },
+      "logits-5.f32": {
+        "count": 151936,
+        "maxAbs": 0.225477933883667,
+        "rmse": 0.05394291385647816,
+        "cpuToken": 99310,
+        "npuToken": 99310
+      },
+      "after_norm.f32": {
+        "count": 67584,
+        "maxAbs": 0.007187008857727051,
+        "rmse": 0.0004925028851662119
+      }
+    }
+  }
+}

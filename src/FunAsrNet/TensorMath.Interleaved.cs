@@ -12,6 +12,7 @@ namespace FunAsrNet;
 /// </summary>
 public sealed partial class TensorMath
 {
+    private static readonly bool PairLoads = Environment.GetEnvironmentVariable("FUNASRNET_Q8_LDP") == "1";
     /// <summary>
     /// 复用输入准备工作，依次计算多个独立线性投影。
     /// </summary>
@@ -53,6 +54,13 @@ public sealed partial class TensorMath
 
         long started = LinearMeasured is null ? 0 : System.Diagnostics.Stopwatch.GetTimestamp();
         var outputs = weights.Select(w => TensorWorkspace.Allocate(frames * w.Rows)).ToArray();
+        if (Arm64Kernels.Enabled && Optimized && TryArm64Projections(input, frames, weights, outputs))
+        {
+            LinearMeasured?.Invoke(
+                $"Q8Group {frames}x{n}x{weights.Sum(w => w.Rows)} {weights[0].Name}",
+                System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+            return outputs;
+        }
         var blocks = weights.Select(w => (w.Rows + 31) / 32).ToArray();
         var q = new sbyte[input.Length];
         var scales = new float[input.Length / 32];
@@ -448,6 +456,15 @@ public sealed partial class TensorMath
     private void InterleavedQuantizedLinear(float[] input, int frames, Weight w, Weight? bias, float[] output)
     {
         int n = w.Columns, m = w.Rows;
+        if (frames == 1 && Simd && AvxVnni.IsSupported && m % 4 == 0 && !w.CombineQuantizedScales)
+        {
+            InterleavedVocab(input, w, bias, output);
+            return;
+        }
+        if (Arm64Kernels.Enabled && Optimized && Simd && bias is null && TryArm64Projections(input, frames, [w], [output]))
+        {
+            return;
+        }
         var q = new sbyte[input.Length];
         var scales = new float[input.Length / 32];
         Quantize(input, q, scales);
@@ -468,7 +485,9 @@ public sealed partial class TensorMath
                                 dot += q[t * n + k + j] * w.Quantized![row / 4 * 4 * n + (k + j) / 4 * 16 + row % 4 * 4 + j % 4];
                             }
 
-                            sum += dot * (w.Scales![row / 4 * 4 * (n / 32) + k / 32 * 4 + row % 4] * scales[(t * n + k) / 32]);
+                            float ws = w.Scales![row / 4 * 4 * (n / 32) + k / 32 * 4 + row % 4];
+                            float xs = scales[(t * n + k) / 32];
+                            sum += w.CombineQuantizedScales ? dot * (ws * xs) : dot * ws * xs;
                         }
 
                         output[t * m + row] = sum + (bias?.Values?[row] ?? 0);
@@ -650,7 +669,7 @@ public sealed partial class TensorMath
     /// <param name="bias">可选偏置；为空时不叠加偏置。</param>
     /// <param name="row">第一个输出通道的编号。</param>
     /// <param name="valid">当前尾块中实际有效的通道数量。</param>
-    private static void Q8Interleaved1(
+    private static unsafe void Q8Interleaved1(
         sbyte[] weights,
         float[] weightScales,
         int wo,
@@ -671,6 +690,33 @@ public sealed partial class TensorMath
         ref float sx = ref MemoryMarshal.GetArrayDataReference(inputScales);
         ref sbyte x0p = ref Unsafe.Add(ref xp, xo + 0 * n);
         var a0 = Vector128<float>.Zero;
+        if (PairLoads)
+        {
+            fixed (sbyte* weightsAt = &wp, inputAt = &x0p)
+            {
+                for (int k = 0; k < n; k += 32)
+                {
+                    sbyte* at = weightsAt + 4 * k;
+                    var (lo, hi) = AdvSimd.Arm64.LoadPairVector128(inputAt + k);
+                    var (w0, w1) = AdvSimd.Arm64.LoadPairVector128(at);
+                    var (w2, w3) = AdvSimd.Arm64.LoadPairVector128(at + 32);
+                    var even = Dp.DotProductBySelectedQuadruplet(Vector128<int>.Zero, w0, lo, 0);
+                    var odd = Dp.DotProductBySelectedQuadruplet(Vector128<int>.Zero, w1, lo, 1);
+                    even = Dp.DotProductBySelectedQuadruplet(even, w2, lo, 2);
+                    odd = Dp.DotProductBySelectedQuadruplet(odd, w3, lo, 3);
+                    var (w4, w5) = AdvSimd.Arm64.LoadPairVector128(at + 64);
+                    var (w6, w7) = AdvSimd.Arm64.LoadPairVector128(at + 96);
+                    even = Dp.DotProductBySelectedQuadruplet(even, w4, hi, 0);
+                    odd = Dp.DotProductBySelectedQuadruplet(odd, w5, hi, 1);
+                    even = Dp.DotProductBySelectedQuadruplet(even, w6, hi, 2);
+                    odd = Dp.DotProductBySelectedQuadruplet(odd, w7, hi, 3);
+                    var scale = Vector128.LoadUnsafe(ref sp, (nuint)(k / 8)) * Vector128.Create(Unsafe.Add(ref sx, (xo + k) / 32));
+                    a0 = AdvSimd.FusedMultiplyAdd(a0, Vector128.ConvertToSingle(even + odd), scale);
+                }
+            }
+            StoreChannels(a0 + LoadBias(bias, row, valid), output, yo, valid);
+            return;
+        }
         for (int k = 0; k < n; k += 32)
         {
             var x0l = Vector128.LoadUnsafe(ref x0p, (nuint)k);

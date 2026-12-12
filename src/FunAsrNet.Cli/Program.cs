@@ -27,7 +27,7 @@ try
 {
     if (args.Length == 0)
     {
-        throw new ArgumentException("Usage: inspect MODEL | asr --enc FILE --llm FILE --wav FILE [--threads 4 --repeat 3 --trace DIR]");
+        throw new ArgumentException("Usage: inspect MODEL | asr --enc FILE --llm FILE --wav FILE [--threads 4 --repeat 3 --trace DIR --rk3568]");
     }
 
     if (args[0] == "inspect-onnx")
@@ -265,7 +265,9 @@ try
     pcm = AudioFile.Resample(pcm, rate, 16000);
     int threads = int.Parse(Option("--threads", "4")!);
     var watch = Stopwatch.StartNew();
-    var asr = new FunAsr(Required("--enc"), Required("--llm"), threads, !args.Contains("--scalar"));
+    using var npu = args.Contains("--rk3568-fp16") ? new Rk3568EncoderBackend(compensated: false)
+        : args.Contains("--rk3568") ? new Rk3568EncoderBackend() : null;
+    var asr = new FunAsr(new Gguf(Required("--enc")), new Gguf(Required("--llm")), threads, !args.Contains("--scalar"), npu);
     // GGUF 解析会分配较大的临时字节缓冲，启动阶段集中回收一次。
     GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: false);
     Console.Error.WriteLine(JsonSerializer.Serialize(new
@@ -402,6 +404,7 @@ try
             {
                 iteration = i,
                 result,
+                npuRuns = npu?.DeviceRuns,
                 wallSeconds,
                 peakRssBytes = Process.GetCurrentProcess().PeakWorkingSet64
 

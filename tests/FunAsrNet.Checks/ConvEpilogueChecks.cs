@@ -41,6 +41,11 @@ internal static class ConvEpilogueChecks
                     ["pads"] = new long[] { totalPadding / 2, totalPadding - totalPadding / 2 }
                 });
                 var convolution = TensorOps.Conv1D(x, w, bias, node, math);
+                if (simd && item.Outputs / item.Groups % 4 == 0 && item.Stride == 1)
+                {
+                    var reference = TensorOps.Conv1D(x, w, bias, node, new TensorMath(1, false));
+                    Compare(convolution, reference, check, "Packed convolution matches scalar on exact binary inputs, grouped channels and time tails");
+                }
                 var residual = new Tensor(Enumerable.Range(0, convolution.Count).Select(ResidualValue).ToArray(), convolution.Shape);
                 var expectedAdd = TensorOps.Arithmetic(convolution, residual, "Add", math);
                 var expectedLeaky = TensorOps.LeakyRelu(convolution, 0.1f, math);

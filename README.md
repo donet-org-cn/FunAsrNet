@@ -1,6 +1,6 @@
 # FunAsrNet
 
-简体中文 · [English](README.en.md) · .NET 10+ · [发布说明](doc/releases/1.0.2.md) · [Apache-2.0](LICENSE)
+简体中文 · [English](README.en.md) · .NET 10+ · [发布说明](doc/releases/1.1.0.md) · [Apache-2.0](LICENSE)
 
 **在 .NET 应用中使用普通话识别、中文语音合成和电话音频处理，默认推理由纯 C# 完成。**
 
@@ -18,6 +18,7 @@ FunAsrNet 是基于固定 [QwenAudio/Fun-ASR](https://github.com/QwenAudio/Fun-A
 | 电话音频 | PCM16、G.711 PCMA/PCMU、重采样，可接入自有 SIP/PJSIP 媒体层 |
 | CPU 加速 | x64 AVX2/FMA/AVX-VNNI、ARM64 NEON/SDOT，以及不支持对应指令时的回退 |
 | 可选 GPU | Vulkan FP32 矩阵、卷积和长序列注意力，保留原 Q8_0 投影；按形状和设备特性选择内核 |
+| RK3568（可选） | RKNN 2.3.2 加速编码器。可选的普通话候选层也在 NPU 上运行，CPU 使用 NEON/SDOT 和原 Q8_0 解码器逐词核验。华严合成使用 ARM64 分块 FP32 卷积。[解码优化与快语实测](doc/rk3568-decoder.md) · [识别与合成](doc/rk3568-speech.md) · [NPU 模式与精度](doc/rk3568-npu.md) |
 | 服务与示例 | HTTP/WebSocket 接口、浏览器麦克风转写、上传 WAV、TTS 播放与下载 |
 | 会话管理 | 只读权重共享、独立会话工作区、有界队列、配额、取消和池缓冲 |
 
@@ -30,7 +31,7 @@ FunAsrNet 是基于固定 [QwenAudio/Fun-ASR](https://github.com/QwenAudio/Fun-A
 | 性能 | 已优化矩阵、特征、解码、权重加载、分组投影与缓冲复用 | 最近同批 GPU/TTS 原版对照仍有差距；首次请求、长语料与多路负载需单独测量 |
 | 精度 | 支持 BF16/FP32 原始权重无损展开为 FP32 GGUF；性能对照保持权重量化级别 | 沿用 F16 KV 缓存；GPU 浮点归约不保证与 CPU 逐位相同；FP32 权重占用更多内存 |
 | 实时与电话集成 | 提供 VAD、预览、队列及音频编解码接口 | 实时识别基于切句与重新编码；未实现逐帧增量编码、SIP 信令、RTP 抖动缓冲或 AEC |
-| 平台与语言 | Windows x64 和 Linux ARM64 有实机记录；Windows/Linux 有无模型 CI | 普通话是当前验证范围；其他语言、macOS、其他 GPU 需独立验收；NPU 未接入正式模型 |
+| 平台与语言 | Windows x64、Linux ARM64 和 RK3568 NPU 有实机记录 | 普通话是当前验证范围，其他语言、macOS 和其他加速设备需独立验收 |
 
 TTS 暂无独立音高、情绪或声音克隆接口。多音字、人名、真实通话准确率和持续并发容量需要用业务语料验收。一个模型实例须串行调用；增加会话数量不代表吞吐线性增加。
 
@@ -38,10 +39,10 @@ TTS 暂无独立音高、情绪或声音克隆接口。多音字、人名、真�
 
 ### 安装与模型
 
-安装核心包 [FunAsrNet](https://www.nuget.org/packages/FunAsrNet/1.0.2)，使用 GPU 时再安装 [FunAsrNet.Vulkan](https://www.nuget.org/packages/FunAsrNet.Vulkan/1.0.2)。
+安装核心包 [FunAsrNet](https://www.nuget.org/packages/FunAsrNet/1.1.0)，使用 GPU 时再安装 [FunAsrNet.Vulkan](https://www.nuget.org/packages/FunAsrNet.Vulkan/1.1.0)。
 
 ```shell
-dotnet add package FunAsrNet --version 1.0.2
+dotnet add package FunAsrNet --version 1.1.0
 ```
 
 最低运行时为 .NET 10，已做 .NET 11 正确性回归。**模型不包含在 NuGet 包内。** 按[模型清单与 SHA-256](doc/models.md)准备权重和资产；原始权重导出见[精度与转换说明](doc/cpu-gpu-original-20261111.md)。
@@ -67,7 +68,7 @@ Console.WriteLine(result.Text);
 安装扩展包，并在首次推理前为上面的实例设置后端：
 
 ```shell
-dotnet add package FunAsrNet.Vulkan --version 1.0.2
+dotnet add package FunAsrNet.Vulkan --version 1.1.0
 ```
 
 ```csharp
@@ -92,6 +93,12 @@ AudioFile.WriteWave("speech.wav", speech, tts.NativeSampleRate);
 
 AISHELL3 多发音人配置、输出格式及参数见 [TTS 文档](doc/tts.md)。
 
+## 1.1.0 性能实测
+
+在 RK3568 上使用可选普通话候选层，6 秒录音的完整 HTTP 中位数从上次部署的 4.195 秒降至 2.039 秒。短句组 25/25 次低于 3 秒，连续语音扩展组为 6/26 次。输入时长相近，生成的词元数量和候选命中率仍会影响延迟。[板端条件与精度](doc/rk3568-decoder.md)
+
+同一段录音在 i7-12700 上的 HTTP 中位数为 0.542 秒，RTX 3060 上直接调用 Vulkan 转写为 0.211 秒。[与 1.0.2 的本机对照、语音合成和逐位检查](doc/local-1.1.0.md)
+
 ## 与原版的性能对比
 
 以下为同机、同批、预热后测量，单位秒、中位数，**越小越快**。完整条件和所有慢样本均保留在报告中，不能跨日期拼接速度比。
@@ -106,7 +113,7 @@ i7-12700，四线程，官方 F16 编码器和 Q8_0 解码器，关闭提示词�
 | 7.92 秒普通话 | 0.847 | 1.038 |
 | 20 秒普通话 | 3.606 | 3.912 |
 
-三段音频的转写文本逐字一致。本次源码构建比固定 C++ CPU 参考耗时少 7.8%–21.3%，适用范围为这台机器和这三段输入。[同批 C++ 测量](doc/benchmarks/20261210-precision/cpp-cpu.json) · [此前 6 秒及 24 秒对照](doc/cpu-gpu-original-20261111.md)
+三段音频的转写文本逐字一致。12 月 10 日的源码构建比固定 C++ CPU 参考耗时少 7.8%–21.3%，适用范围为这台机器和这三段输入。[同批 C++ 测量](doc/benchmarks/20261210-precision/cpp-cpu.json) · [此前 6 秒及 24 秒对照](doc/cpu-gpu-original-20261111.md)
 
 ### 最近完整 CPU/GPU 原版对照快照：2026-10-12
 

@@ -4,6 +4,8 @@ Fun-ASR 编码器、滤波器组与 FSMN 架构移植自 QwenAudio/Fun-ASR，固
 
 Qwen3 架构与 GGUF 布局参照 llama.cpp `8086439a4cea94c71a5dfb8fe4ad1546aebd640f`（MIT）核对。默认 .NET 推理未链接 llama.cpp/ggml 代码。模型许可仍遵循发布方声明。
 
+可选的 RK3568 路径使用 [Rockchip RKNN 2.3.2 矩阵接口](https://github.com/airockchip/rknn-toolkit2/blob/v2.3.2/rknpu2/runtime/Linux/librknn_api/include/rknn_matmul_api.h)。普通话候选层可从本地 [SenseVoiceSmall](https://modelscope.cn/models/iic/SenseVoiceSmall) 模型导出。RKNN 运行库、模型和导出权重均由部署方单独准备并遵循各自发布方的许可，未包含在这两个 NuGet 包中。
+
 Huayan Piper VITS 直接读取既有 ONNX。托管解释器依照 ONNX 算子规范实现固定模型需要的子集，不是通用 ONNX Runtime 替代品。
 
 中文发音资产由 piper-phonemize 1.1.0 与 espeak cmn 音色离线生成。Piper/espeak 二进制仅作开发参考，不被 C# 应用加载。运行前端使用词典最长匹配、电话号码逐位读法和有限三声变调，不支持的音素明确拒绝。数据来源见 assets/lexicon-provenance.json，离线生成不代表重新授权上游资产。

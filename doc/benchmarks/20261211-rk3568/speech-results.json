@@ -1,0 +1,1570 @@
+{
+  "device": "RK3568, 4 Cortex-A55, cpuset 0-3, 4 threads, NPU userspace 600 MHz, .NET 10.0.15 linux-arm64",
+  "method": "Two runs per build, warmup and 3 measured sequential requests per input per run. Shared host. ASR requestSeconds and TTS X-Inference-Seconds include queueing. wall includes full HTTP read.",
+  "baseline": [
+    "baseline",
+    "baseline-repeat"
+  ],
+  "optimized": [
+    "final",
+    "final-repeat"
+  ],
+  "counts": {
+    "formal": 72,
+    "warmup": 24
+  },
+  "hashes": {
+    "coreBefore": "f68d7ab14981e49b170b6eb014bd031e7f6be71d75f8281b2cfe31b1321f6e55",
+    "serverBefore": "767463efcfa1ad9d81473d57ada6aa24081219081d9e10b46c8979d34f4dc99e",
+    "coreAfter": "2c3f564999d0390fbd2ce3e202ba9fb451788cd99785edbb7d6d0b5e248d84bb",
+    "serverAfter": "cdd0e55eaef23910b1777ec0326083adcaeb6d1ac4dfb1963b3f3d2d4ac16d97",
+    "tts": "04234ec24907e9efa7e153669e07d4e0cf6d260adc005323aa929386dae53f86",
+    "lexicon": "646fbddd901e016d27a500b9cd1c11a9466a03a0d1871fd541d4ed9b0397002d",
+    "rknn": "d31fc19c85b85f6091b2bd0f6af9d962d5264a4e410bfb536402ec92bac738e8",
+    "wav_asr_example": "2ffa478de2cd570dd54e8762008cd6bbde9871fd79757f1cdbbec7d6b7b49274",
+    "wav_sample": "ea03e1f473ad1618a03da3327a545369cb8f6f06cb0f4115535e5a866167d47e",
+    "wav_hotword": "51792bc95be33075c1a8abb9afb76ad9f72943e84cd723cc8825b2678799b004"
+  },
+  "asrModelHashes": {
+    "funasr-encoder-f16.gguf": "f92f91d01a24fbed6c863495b2ee8c6a6788144a02858b75743f0946668de8a2",
+    "qwen3-0.6b-q8_0.gguf": "819f385dc0e035dccc3d9e7edaf6b7b044b8ba7ace63cbcbf84c7e397eecbf27"
+  },
+  "summary": {
+    "asr_example": {
+      "before": {
+        "median": 4.3799076,
+        "min": 3.9523594,
+        "max": 4.5370775,
+        "audio": 4.5226875,
+        "rtf": 0.9684302972513578,
+        "wallMedian": 4.3872965304999525,
+        "text": "欢迎大家来到魔搭社区进行体验。"
+      },
+      "after": {
+        "median": 4.634622,
+        "min": 3.868567,
+        "max": 5.2386901,
+        "audio": 4.5226875,
+        "rtf": 1.0247495543302516,
+        "wallMedian": 4.642126519000158,
+        "text": "欢迎大家来到魔搭社区进行体验。"
+      },
+      "speedup": 0.9450409547963134,
+      "savedPercent": -5.815519943845393
+    },
+    "sample": {
+      "before": {
+        "median": 4.7768187,
+        "min": 4.5330082,
+        "max": 4.9175744,
+        "audio": 6,
+        "rtf": 0.79613645,
+        "wallMedian": 4.783716267499585,
+        "text": "我想问我在滨海新区有房"
+      },
+      "after": {
+        "median": 4.37974525,
+        "min": 4.365155,
+        "max": 4.4387706,
+        "audio": 6,
+        "rtf": 0.7299575416666667,
+        "wallMedian": 4.3873010654997415,
+        "text": "我想问我在滨海新区有房"
+      },
+      "speedup": 1.0906613118651136,
+      "savedPercent": 8.312508280877395
+    },
+    "hotword": {
+      "before": {
+        "median": 6.677076899999999,
+        "min": 6.3109759,
+        "max": 8.0902867,
+        "audio": 7.9249375,
+        "rtf": 0.8425400074133076,
+        "wallMedian": 6.685538394500327,
+        "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为"
+      },
+      "after": {
+        "median": 6.363393500000001,
+        "min": 6.2712557,
+        "max": 6.5744204,
+        "audio": 7.9249375,
+        "rtf": 0.8029581936766064,
+        "wallMedian": 6.372208317499826,
+        "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为"
+      },
+      "speedup": 1.0492949870222545,
+      "savedPercent": 4.697915041236067
+    },
+    "hello": {
+      "before": {
+        "median": 2.410763,
+        "min": 2.133215,
+        "max": 2.582273,
+        "audio": 0.7430385487528345,
+        "rtf": 3.2444655853271485,
+        "wallMedian": 2.4176147879998098
+      },
+      "after": {
+        "median": 0.8273360000000001,
+        "min": 0.804361,
+        "max": 1.301314,
+        "audio": 0.7430385487528345,
+        "rtf": 1.1134496337890625,
+        "wallMedian": 0.8342411470011939
+      },
+      "speedup": 2.9138862566115824,
+      "savedPercent": 65.68157052352306
+    },
+    "welcome": {
+      "before": {
+        "median": 5.682885000000001,
+        "min": 5.575366,
+        "max": 5.799819,
+        "audio": 1.7531065759637188,
+        "rtf": 3.2416083984375006,
+        "wallMedian": 5.689118313499421
+      },
+      "after": {
+        "median": 1.5204845,
+        "min": 1.485465,
+        "max": 1.876415,
+        "audio": 1.7531065759637188,
+        "rtf": 0.8673086513089818,
+        "wallMedian": 1.5281900704994769
+      },
+      "speedup": 3.7375487879028038,
+      "savedPercent": 73.24449641335343
+    },
+    "help": {
+      "before": {
+        "median": 12.347036,
+        "min": 11.997167,
+        "max": 12.583733,
+        "audio": 3.6687528344671203,
+        "rtf": 3.365458660502373,
+        "wallMedian": 12.354932770998857
+      },
+      "after": {
+        "median": 3.3896990000000002,
+        "min": 2.972003,
+        "max": 3.428572,
+        "audio": 3.6687528344671203,
+        "rtf": 0.923937684805182,
+        "wallMedian": 3.3969068515007166
+      },
+      "speedup": 3.642516931444355,
+      "savedPercent": 72.54645568377705
+    }
+  },
+  "waveforms": {
+    "hello": {
+      "beforeSha256": "5c05d497507377a721ea28fc4b5584dd1b4c7e6911d947b101b4506e7217a987",
+      "afterSha256": "730c6883a3b47c64d5f56e74d2e33f8f90814fb62404c6da769664011fa7dd7e",
+      "frames": 16384,
+      "maxRaw": 1.0,
+      "maxAbs": 3.0517578125e-05,
+      "rmse": 1.9804534585280597e-06,
+      "changedSamples": 69
+    },
+    "welcome": {
+      "beforeSha256": "a866ca93bad5227a4c31523cb2f37bff4beb49923fb2ddbd9d4366142f74434e",
+      "afterSha256": "8e07fe8047a528267d93228c5dcd27a183d9153fc8aef08071851ba8b552eaed",
+      "frames": 38656,
+      "maxRaw": 3.0,
+      "maxAbs": 9.1552734375e-05,
+      "rmse": 5.75772377218717e-06,
+      "changedSamples": 1006
+    },
+    "help": {
+      "beforeSha256": "025dca494cfad1361909f3fc8ed9f6af6961546e6c800ddf18494dca14638a33",
+      "afterSha256": "e8fca528933fe2aaef8631c272f934c0f292710600a744b9197b744e1cf4e6cc",
+      "frames": 80896,
+      "maxRaw": 1.0,
+      "maxAbs": 3.0517578125e-05,
+      "rmse": 2.9501726929507146e-06,
+      "changedSamples": 756
+    }
+  },
+  "operatorProfile": {
+    "before": {
+      "tts": [
+        {
+          "kind": "tts",
+          "engine": "csharp-cpu",
+          "iteration": 0,
+          "warmup": true,
+          "seconds": 12.0195056,
+          "threads": 4,
+          "allocatedBytes": 474095016,
+          "samples": 69376,
+          "audioSeconds": 3.1463038548752835,
+          "temperatureBefore": 46.666,
+          "temperatureAfter": 50,
+          "frequencyBefore": [
+            1992000
+          ],
+          "frequencyAfter": [
+            1992000
+          ],
+          "cooldownSeconds": 0.0151011,
+          "peakRssBytes": 566792192
+        },
+        {
+          "kind": "tts",
+          "engine": "csharp-cpu",
+          "iteration": 1,
+          "warmup": false,
+          "seconds": 11.0358621,
+          "threads": 4,
+          "allocatedBytes": 452873560,
+          "samples": 69376,
+          "audioSeconds": 3.1463038548752835,
+          "temperatureBefore": 47.777,
+          "temperatureAfter": 50.625,
+          "frequencyBefore": [
+            1992000
+          ],
+          "frequencyAfter": [
+            1992000
+          ],
+          "cooldownSeconds": 0.0004555,
+          "peakRssBytes": 986722304
+        }
+      ],
+      "operators": {
+        "Gather": 2.563700000000001,
+        "Mul": 41.19010000000001,
+        "Transpose": 66.84039999999997,
+        "Shape": 1.0217,
+        "Range": 0.24280000000000002,
+        "Unsqueeze": 3.7037000000000035,
+        "Less": 4.1754,
+        "Cast": 0.26750000000000007,
+        "Conv": 9435.917,
+        "Concat": 4.2632,
+        "Reshape": 1.1968999999999999,
+        "Div": 27.027000000000005,
+        "MatMul": 160.19910000000002,
+        "Sub": 8.556600000000001,
+        "Slice": 27.090799999999987,
+        "Pad": 21.0862,
+        "Add": 193.49460000000002,
+        "Equal": 1.1317,
+        "Where": 4.305899999999999,
+        "Softmax": 30.393299999999996,
+        "ReduceMean": 22.955,
+        "Pow": 5.0059000000000005,
+        "Sqrt": 0.4082999999999999,
+        "Relu": 15.707,
+        "Split": 1.3046,
+        "Erf": 87.0815,
+        "ConstantOfShape": 2.315,
+        "RandomNormalLike": 21.3684,
+        "GreaterOrEqual": 0.5676,
+        "LessOrEqual": 0.0323,
+        "And": 0.0336,
+        "Not": 0.022600000000000002,
+        "Expand": 1.4435,
+        "ScatterND": 0.6087,
+        "Squeeze": 0.2319,
+        "NonZero": 0.1689,
+        "GatherND": 0.35159999999999997,
+        "CumSum": 0.21680000000000002,
+        "Softplus": 0.45840000000000003,
+        "ReduceSum": 0.2902,
+        "GatherElements": 0.43210000000000004,
+        "Neg": 1.6686,
+        "Exp": 5.616099999999999,
+        "Ceil": 0.0067,
+        "Clip": 0.0035,
+        "ReduceMax": 0.0224,
+        "Tanh": 86.25059999999999,
+        "Sigmoid": 38.7613,
+        "LeakyRelu": 63.589999999999996,
+        "ConvTranspose": 527.9504
+      }
+    },
+    "after": {
+      "tts": [
+        {
+          "kind": "tts",
+          "engine": "csharp-cpu",
+          "iteration": 0,
+          "warmup": true,
+          "seconds": 4.2208489,
+          "threads": 4,
+          "allocatedBytes": 122559328,
+          "samples": 69376,
+          "audioSeconds": 3.1463038548752835,
+          "temperatureBefore": 50,
+          "temperatureAfter": 54.375,
+          "frequencyBefore": [
+            1992000
+          ],
+          "frequencyAfter": [
+            1992000
+          ],
+          "cooldownSeconds": 0.0134079,
+          "peakRssBytes": 244785152
+        },
+        {
+          "kind": "tts",
+          "engine": "csharp-cpu",
+          "iteration": 1,
+          "warmup": false,
+          "seconds": 3.3696256,
+          "threads": 4,
+          "allocatedBytes": 18051328,
+          "samples": 69376,
+          "audioSeconds": 3.1463038548752835,
+          "temperatureBefore": 51.25,
+          "temperatureAfter": 55.555,
+          "frequencyBefore": [
+            1992000
+          ],
+          "frequencyAfter": [
+            1992000
+          ],
+          "cooldownSeconds": 0.0004328,
+          "peakRssBytes": 247701504
+        }
+      ],
+      "operators": {
+        "Gather": 2.4520000000000004,
+        "Mul": 39.9676,
+        "Transpose": 64.54979999999999,
+        "Shape": 1.0574000000000006,
+        "Range": 0.24589999999999998,
+        "Unsqueeze": 9.970299999999996,
+        "Less": 4.1162,
+        "Cast": 0.34249999999999997,
+        "Conv": 1829.3158,
+        "Concat": 4.081100000000002,
+        "Reshape": 1.1292999999999997,
+        "Div": 35.626999999999995,
+        "MatMul": 143.3696,
+        "Sub": 8.024199999999993,
+        "Slice": 26.125000000000004,
+        "Pad": 20.943700000000003,
+        "Add": 197.2413,
+        "Equal": 1.1081999999999999,
+        "Where": 3.9710999999999994,
+        "Softmax": 25.961899999999996,
+        "ReduceMean": 22.483700000000002,
+        "Pow": 4.897900000000001,
+        "Sqrt": 0.4725,
+        "Relu": 15.501100000000001,
+        "Split": 1.2896,
+        "Erf": 87.05259999999998,
+        "ConstantOfShape": 3.7385,
+        "RandomNormalLike": 21.489900000000002,
+        "GreaterOrEqual": 0.5594,
+        "LessOrEqual": 0.030000000000000002,
+        "And": 0.0317,
+        "Not": 0.0223,
+        "Expand": 1.3483000000000005,
+        "ScatterND": 0.6131,
+        "Squeeze": 0.26389999999999997,
+        "NonZero": 0.16469999999999999,
+        "GatherND": 0.2825,
+        "CumSum": 0.2182,
+        "Softplus": 0.5036999999999999,
+        "ReduceSum": 0.27580000000000005,
+        "GatherElements": 0.33390000000000003,
+        "Neg": 1.8018999999999998,
+        "Exp": 5.6513,
+        "Ceil": 0.0058,
+        "Clip": 0.004,
+        "ReduceMax": 0.0169,
+        "Tanh": 85.34649999999998,
+        "Sigmoid": 37.95980000000001,
+        "LeakyRelu": 84.53699999999999,
+        "ConvTranspose": 458.16339999999997
+      }
+    },
+    "waveform": {
+      "frames": 69376,
+      "maxRaw": 1.810118556022644e-05,
+      "maxAbs": 1.810118556022644e-05,
+      "rmse": 8.609046980391863e-07,
+      "changedSamples": 68161
+    },
+    "asr": {
+      "EncoderSeconds": 2.0515652,
+      "DecoderSeconds": 2.167442,
+      "profile": {
+        "EncNorm 56000": 0.6192,
+        "F32 100x560x1536": 3.8348,
+        "EncFsmn 100x512": 89.42009999999999,
+        "EncAttention 100x512x4": 398.30330000000004,
+        "F32 100x512x512": 152.1585,
+        "EncNorm 51200": 86.6233,
+        "F32 100x512x2048": 324.93879999999996,
+        "F32 100x2048x512": 448.34279999999995,
+        "F32 100x512x1536": 254.30070000000003,
+        "F32 100x2048x1024": 9.5421,
+        "EncNorm 102400": 4.8312,
+        "F32 100x1024x1024": 35.0069,
+        "EncAttention 100x1024x8": 22.764499999999998,
+        "F32 100x1024x256": 4.9831,
+        "F32 100x256x1024": 4.2953,
+        "DecNorm 18x1024": 8.537600000000001,
+        "Q8Group 18x1024x4096": 152.94959999999998,
+        "DecNorm 288x128": 8.297500000000001,
+        "DecNorm 144x128": 4.1691,
+        "DecRope 18": 6.914799999999998,
+        "DecHalf 18": 5.845800000000001,
+        "DecAttention 18": 62.303599999999996,
+        "Q8 18x2048x1024": 89.8682,
+        "Q8Group 18x1024x6144": 206.59199999999998,
+        "DecSwiGLU 18": 63.234399999999994,
+        "Q8 18x3072x1024": 142.11850000000004,
+        "DecNorm 1x1024": 7.539099999999986,
+        "Q8 1x1024x151936": 325.7535,
+        "Q8Group 1x1024x4096": 241.00630000000012,
+        "DecNorm 16x128": 5.512300000000001,
+        "DecNorm 8x128": 2.455699999999998,
+        "DecRope 1": 2.7274000000000003,
+        "DecHalf 1": 3.0944999999999996,
+        "DecAttention 1": 71.50289999999998,
+        "Q8 1x2048x1024": 127.25350000000007,
+        "Q8Group 1x1024x6144": 346.5415000000001,
+        "DecSwiGLU 1": 29.197900000000008,
+        "Q8 1x3072x1024": 176.79260000000002
+      }
+    }
+  },
+  "traceParity": [
+    {
+      "name": "asr_example",
+      "steps": 9,
+      "Text": "欢迎大家来到魔搭社区进行体验。",
+      "npuRuns": 294,
+      "sameSha256": {
+        "fbank": "037E9C9E5E11A5E8A18DBA587DD2750EC25EE06249E9035F4147224A57689680",
+        "encoder0": "7747E83990ED0F8B902424F898665AA528D91744FD1184E7C270B73EC7C14ADB",
+        "after_norm": "13587C1CCCE9242BE6F3830F04923EA2DBA75374561D305B5EE0CAB3D3EFC9B1",
+        "tp_norm": "3A36146927AAFDF7BEF4B44C190EAE4B9B0086D59CFDC05B137382B3A4443169",
+        "adaptor": "F655AE1DF214F7B6A8A42A6C2855F7DD29D8030C70E22CE598AA86E258106373",
+        "qwen_layer0": "D5E5C7618E8E10D478371E657F2B7C461F00E02B23AAFFF7C7243BBCB6E4FF53",
+        "logits-0": "6FA3B2A064E93FE5DA64B5131EE0D1B4A84DB6911E9DE5171316F09B9F24C8F6",
+        "logits-1": "3D48558FF4DA546140BB5CA76D5861CDCDDB95192FE207FD504D6BD53D4966FF",
+        "logits-2": "3B4EDBBDF13080718AEA3B9F35686D8DA3F1638233E5282BA5053046033E54FE",
+        "logits-3": "B1BDD55F03D3A9340D4A2AC6CCF4C48DAA042A559FF9D34F39CE9C4A3AFD3393",
+        "logits-4": "F74C13F0D5261760797A3E5FECC22ECC12D0DCD556FEEF77DC124D8B6BCAD57D",
+        "logits-5": "ADCB8C680DD68D163A80C489E2D77E57D2BC4473FEA2BAC2D0F6E5451E7465B8",
+        "logits-6": "AC5EE93CD26FDFF4E8FA72488A8E27149B8E4869DC15B5F576E8414EEDC9EFE3",
+        "logits-7": "C7B8547465B89C56DA24DDC854C3C2854F6637C42870F0E9037372702F004D77",
+        "logits-8": "3FCFC0062AB924CDD978D143B8BB7866AB67767B6664B3729830FF5DA3D85408"
+      }
+    },
+    {
+      "name": "sample",
+      "steps": 8,
+      "Text": "我想问我在滨海新区有房",
+      "npuRuns": 294,
+      "sameSha256": {
+        "fbank": "29A2FEA4AD9905FBB872F2ACB1655943F8B8AE16191C2473710902DD4E92E962",
+        "encoder0": "8B9C181EEF5C41AE5A61EC7C5FD46AAA8A39F175BD892DC2E72C79542C90BBB5",
+        "after_norm": "2D7BDAA8BDAF05472B18376C82C5A2EB01A410B498065C6D01038045CD47C831",
+        "tp_norm": "E0BBEA33BF701AFF69B6C79A5385295EF389CD74F1A488B35ED856160E6121A3",
+        "adaptor": "A4C23ACC529CAF882F27A7D7EA96D22D0DAE5DD89B320CD1924B2158B1A08A4A",
+        "qwen_layer0": "D5E5C7618E8E10D478371E657F2B7C461F00E02B23AAFFF7C7243BBCB6E4FF53",
+        "logits-0": "0D4C2F35B242445838FD2CA0D3B9597F7DB0517E1F6802A86E35B9A6E55236EC",
+        "logits-1": "4711972E348C83C6EBD8EFAD5D49E67AA04C63B5F4FB21C1DA2F083283E3571D",
+        "logits-2": "2DC05C4EEAD9049A0B0B052401B8C7BC5BA68E52C4547E65FC3F5587574414A5",
+        "logits-3": "90A48CC20ECAE3E18C51325615B3331A0EB72AEAEB2B6D1DFF59082FB901CBA4",
+        "logits-4": "0CE21DF052374D76C66FAAACCF7403E54D7BB1338E168C4C1D1A5BFBC9F6AF98",
+        "logits-5": "485E374FEAD9D6F08173F7E6AC6E0CBA94754278234EB136ABC0B93AD1CBD0D7",
+        "logits-6": "348C9010D7C00B0220E09C7F4C38E0EB1B459FF1DD006130631D1FA68571558A",
+        "logits-7": "336012704B3421D724271D63F1086272E2C79CE20639EFD0C3CE988914588804"
+      }
+    },
+    {
+      "name": "hotword",
+      "steps": 13,
+      "Text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+      "npuRuns": 294,
+      "sameSha256": {
+        "fbank": "F021FFC0974F14790E0D69F9B01FD3559B50AE3E72B9BE60978278CC426A1EB6",
+        "encoder0": "5A45E5350C7B7AF7E12FB6447DCAF0FD9A5D4A004CAFC4C578FE1B05AF401EE9",
+        "after_norm": "76B7367375DEEC6A72D48470F3F584A47DBBF61F2AD526F1D0A26EE82F078C57",
+        "tp_norm": "1CC058F7487390A7993F94BBADABF52ECEE45696CE36BA1899B188BC0C8B927B",
+        "adaptor": "19ED4A207D330817F22E1670395E68B595D868E6E672ECB09FC06785BE4DB198",
+        "qwen_layer0": "D5E5C7618E8E10D478371E657F2B7C461F00E02B23AAFFF7C7243BBCB6E4FF53",
+        "logits-0": "E6E25A724BD9BC97D88AC1CD4B3434B63A4A25B135FE5ABEBECB3ED8F6238459",
+        "logits-1": "C462816963A8EB3A4A9D155EC78C158B990707F1E60D7E4DDE096355D0D635A8",
+        "logits-2": "8237B4B664209111A78614C9FF7BEE8E5165C6BB2E952434D6052DD55B19775D",
+        "logits-3": "BAA2A27CB7D8D5D102CD2DE83E581C307751CD52CE1421CAD2296622330A3A5C",
+        "logits-4": "35EDFC1F17A748258A618F02EED7301C196134C7B5EF305A7ADD836BD2A79596",
+        "logits-5": "F08D9989FC6F47B4DE53A27EF3BF259254B534FC69FB4FDAEE91A584B24117E8",
+        "logits-6": "7FA0CEC1F6CDDB89EA90836DAFE640171F5FF2B84BCE0EDA043A5206B94ED0E5",
+        "logits-7": "F8725B428E6DB7A604CE5CD81AA1F4DF5C925561C49C70286FD798B851A1C1B2",
+        "logits-8": "11CA554DCE7633C832A423BE0884CBC26A43FC0308FF715389CBF9FEA8EAE2B3",
+        "logits-9": "6ED2B429B03A9E51C3B94EDC5B6E26149768BA8CD8D637EBD0F43FA3F09F7FEE",
+        "logits-10": "53F95A88328BFEEDC1753BFD979677DB5C331F400E93775C9CC2EC6EBDD82B15",
+        "logits-11": "80DB46F3A39FFD4220F7D321ABEBF41B53B52DD0BFE47603E06D2604E4D35008",
+        "logits-12": "CBC587E18F1F1E28600C550B8770306A5BC14DFCA02A18B3C86B84D7E898E03F"
+      }
+    }
+  ],
+  "healthAndRequests": {
+    "baseline": [
+      {
+        "health": {
+          "status": "ready",
+          "product": "FunAsrNet",
+          "version": "1.0.2",
+          "runtime": "10.0.15",
+          "engine": "rk3568-npu-encoder-fp16",
+          "npuRuns": 2940,
+          "npuWeightBytes": 465715200,
+          "neon": true,
+          "sdot": true,
+          "threads": 4,
+          "asrBusy": false,
+          "ttsBusy": false,
+          "activeSessions": 0,
+          "maxSessions": 4,
+          "asrWorkers": 1,
+          "asrQueued": 0,
+          "ttsWorkers": 1,
+          "ttsQueued": 0
+        }
+      },
+      {
+        "case": "asr_example",
+        "iteration": 0,
+        "wall": 4.256212921000042,
+        "npuRuns": 294,
+        "seconds": 4.2450052,
+        "audio": 4.5226875,
+        "text": "欢迎大家来到魔搭社区进行体验。"
+      },
+      {
+        "case": "sample",
+        "iteration": 0,
+        "wall": 4.961461380000401,
+        "npuRuns": 294,
+        "seconds": 4.9524333,
+        "audio": 6,
+        "text": "我想问我在滨海新区有房"
+      },
+      {
+        "case": "hotword",
+        "iteration": 0,
+        "wall": 7.0653261690004,
+        "npuRuns": 294,
+        "seconds": 7.0563272,
+        "audio": 7.9249375,
+        "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为"
+      },
+      {
+        "case": "hello",
+        "iteration": 0,
+        "wall": 2.01343209299921,
+        "npuRuns": 0,
+        "seconds": 2.006797,
+        "audio": 0.7430385487528345,
+        "wavSha256": "5c05d497507377a721ea28fc4b5584dd1b4c7e6911d947b101b4506e7217a987"
+      },
+      {
+        "case": "welcome",
+        "iteration": 0,
+        "wall": 5.6732919169990055,
+        "npuRuns": 0,
+        "seconds": 5.665687,
+        "audio": 1.7531065759637188,
+        "wavSha256": "a866ca93bad5227a4c31523cb2f37bff4beb49923fb2ddbd9d4366142f74434e"
+      },
+      {
+        "case": "help",
+        "iteration": 0,
+        "wall": 12.181245697000122,
+        "npuRuns": 0,
+        "seconds": 12.174669,
+        "audio": 3.6687528344671203,
+        "wavSha256": "025dca494cfad1361909f3fc8ed9f6af6961546e6c800ddf18494dca14638a33"
+      },
+      {
+        "case": "help",
+        "iteration": 1,
+        "wall": 12.239424473000327,
+        "npuRuns": 0,
+        "seconds": 12.232957,
+        "audio": 3.6687528344671203,
+        "wavSha256": "025dca494cfad1361909f3fc8ed9f6af6961546e6c800ddf18494dca14638a33"
+      },
+      {
+        "case": "welcome",
+        "iteration": 1,
+        "wall": 5.8058320979998825,
+        "npuRuns": 0,
+        "seconds": 5.799819,
+        "audio": 1.7531065759637188,
+        "wavSha256": "a866ca93bad5227a4c31523cb2f37bff4beb49923fb2ddbd9d4366142f74434e"
+      },
+      {
+        "case": "hello",
+        "iteration": 1,
+        "wall": 2.5291629359999206,
+        "npuRuns": 0,
+        "seconds": 2.522177,
+        "audio": 0.7430385487528345,
+        "wavSha256": "5c05d497507377a721ea28fc4b5584dd1b4c7e6911d947b101b4506e7217a987"
+      },
+      {
+        "case": "hotword",
+        "iteration": 1,
+        "wall": 6.79721097699985,
+        "npuRuns": 294,
+        "seconds": 6.7881648,
+        "audio": 7.9249375,
+        "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为"
+      },
+      {
+        "case": "sample",
+        "iteration": 1,
+        "wall": 4.675723588999972,
+        "npuRuns": 294,
+        "seconds": 4.6684802,
+        "audio": 6,
+        "text": "我想问我在滨海新区有房"
+      },
+      {
+        "case": "asr_example",
+        "iteration": 1,
+        "wall": 3.960670291000497,
+        "npuRuns": 294,
+        "seconds": 3.9523594,
+        "audio": 4.5226875,
+        "text": "欢迎大家来到魔搭社区进行体验。"
+      },
+      {
+        "case": "asr_example",
+        "iteration": 2,
+        "wall": 4.356833046000247,
+        "npuRuns": 294,
+        "seconds": 4.3501179,
+        "audio": 4.5226875,
+        "text": "欢迎大家来到魔搭社区进行体验。"
+      },
+      {
+        "case": "sample",
+        "iteration": 2,
+        "wall": 4.925469908001105,
+        "npuRuns": 294,
+        "seconds": 4.9175744,
+        "audio": 6,
+        "text": "我想问我在滨海新区有房"
+      },
+      {
+        "case": "hotword",
+        "iteration": 2,
+        "wall": 6.884489021000263,
+        "npuRuns": 294,
+        "seconds": 6.8757899,
+        "audio": 7.9249375,
+        "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为"
+      },
+      {
+        "case": "hello",
+        "iteration": 2,
+        "wall": 2.2611908270009735,
+        "npuRuns": 0,
+        "seconds": 2.255774,
+        "audio": 0.7430385487528345,
+        "wavSha256": "5c05d497507377a721ea28fc4b5584dd1b4c7e6911d947b101b4506e7217a987"
+      },
+      {
+        "case": "welcome",
+        "iteration": 2,
+        "wall": 5.70015107799918,
+        "npuRuns": 0,
+        "seconds": 5.694015,
+        "audio": 1.7531065759637188,
+        "wavSha256": "a866ca93bad5227a4c31523cb2f37bff4beb49923fb2ddbd9d4366142f74434e"
+      },
+      {
+        "case": "help",
+        "iteration": 2,
+        "wall": 12.00350404799974,
+        "npuRuns": 0,
+        "seconds": 11.997167,
+        "audio": 3.6687528344671203,
+        "wavSha256": "025dca494cfad1361909f3fc8ed9f6af6961546e6c800ddf18494dca14638a33"
+      },
+      {
+        "case": "help",
+        "iteration": 3,
+        "wall": 12.48082771100053,
+        "npuRuns": 0,
+        "seconds": 12.474323,
+        "audio": 3.6687528344671203,
+        "wavSha256": "025dca494cfad1361909f3fc8ed9f6af6961546e6c800ddf18494dca14638a33"
+      },
+      {
+        "case": "welcome",
+        "iteration": 3,
+        "wall": 5.6102139390004595,
+        "npuRuns": 0,
+        "seconds": 5.603361,
+        "audio": 1.7531065759637188,
+        "wavSha256": "a866ca93bad5227a4c31523cb2f37bff4beb49923fb2ddbd9d4366142f74434e"
+      },
+      {
+        "case": "hello",
+        "iteration": 3,
+        "wall": 2.53794715299955,
+        "npuRuns": 0,
+        "seconds": 2.531982,
+        "audio": 0.7430385487528345,
+        "wavSha256": "5c05d497507377a721ea28fc4b5584dd1b4c7e6911d947b101b4506e7217a987"
+      },
+      {
+        "case": "hotword",
+        "iteration": 3,
+        "wall": 8.097637418000886,
+        "npuRuns": 294,
+        "seconds": 8.0902867,
+        "audio": 7.9249375,
+        "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为"
+      },
+      {
+        "case": "sample",
+        "iteration": 3,
+        "wall": 4.784358872999292,
+        "npuRuns": 294,
+        "seconds": 4.7774868,
+        "audio": 6,
+        "text": "我想问我在滨海新区有房"
+      },
+      {
+        "case": "asr_example",
+        "iteration": 3,
+        "wall": 4.417760014999658,
+        "npuRuns": 294,
+        "seconds": 4.4096973,
+        "audio": 4.5226875,
+        "text": "欢迎大家来到魔搭社区进行体验。"
+      }
+    ],
+    "baseline-repeat": [
+      {
+        "health": {
+          "status": "ready",
+          "product": "FunAsrNet",
+          "version": "1.0.2",
+          "runtime": "10.0.15",
+          "engine": "rk3568-npu-encoder-fp16",
+          "npuRuns": 294,
+          "npuWeightBytes": 465715200,
+          "neon": true,
+          "sdot": true,
+          "threads": 4,
+          "asrBusy": false,
+          "ttsBusy": false,
+          "activeSessions": 0,
+          "maxSessions": 4,
+          "asrWorkers": 1,
+          "asrQueued": 0,
+          "ttsWorkers": 1,
+          "ttsQueued": 0
+        }
+      },
+      {
+        "case": "asr_example",
+        "iteration": 0,
+        "wall": 4.818817708001006,
+        "npuRuns": 294,
+        "seconds": 4.5500777,
+        "audio": 4.5226875,
+        "text": "欢迎大家来到魔搭社区进行体验。",
+        "encoder": 1.998113,
+        "decoder": 2.5132104
+      },
+      {
+        "case": "sample",
+        "iteration": 0,
+        "wall": 4.724687528998402,
+        "npuRuns": 294,
+        "seconds": 4.7119291,
+        "audio": 6,
+        "text": "我想问我在滨海新区有房",
+        "encoder": 2.4037902,
+        "decoder": 2.3072073000000004
+      },
+      {
+        "case": "hotword",
+        "iteration": 0,
+        "wall": 6.980308875999981,
+        "npuRuns": 294,
+        "seconds": 6.9720386,
+        "audio": 7.9249375,
+        "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+        "encoder": 2.914021,
+        "decoder": 4.0575585
+      },
+      {
+        "case": "hello",
+        "iteration": 0,
+        "wall": 3.658694806999847,
+        "npuRuns": 0,
+        "seconds": 3.361353,
+        "audio": 0.7430385487528345,
+        "wavSha256": "5c05d497507377a721ea28fc4b5584dd1b4c7e6911d947b101b4506e7217a987"
+      },
+      {
+        "case": "welcome",
+        "iteration": 0,
+        "wall": 5.754787464999026,
+        "npuRuns": 0,
+        "seconds": 5.734194,
+        "audio": 1.7531065759637188,
+        "wavSha256": "a866ca93bad5227a4c31523cb2f37bff4beb49923fb2ddbd9d4366142f74434e"
+      },
+      {
+        "case": "help",
+        "iteration": 0,
+        "wall": 12.35064335900097,
+        "npuRuns": 0,
+        "seconds": 12.304304,
+        "audio": 3.6687528344671203,
+        "wavSha256": "025dca494cfad1361909f3fc8ed9f6af6961546e6c800ddf18494dca14638a33"
+      },
+      {
+        "case": "help",
+        "iteration": 1,
+        "wall": 12.591752452999572,
+        "npuRuns": 0,
+        "seconds": 12.583733,
+        "audio": 3.6687528344671203,
+        "wavSha256": "025dca494cfad1361909f3fc8ed9f6af6961546e6c800ddf18494dca14638a33"
+      },
+      {
+        "case": "welcome",
+        "iteration": 1,
+        "wall": 5.736926679999669,
+        "npuRuns": 0,
+        "seconds": 5.731022,
+        "audio": 1.7531065759637188,
+        "wavSha256": "a866ca93bad5227a4c31523cb2f37bff4beb49923fb2ddbd9d4366142f74434e"
+      },
+      {
+        "case": "hello",
+        "iteration": 1,
+        "wall": 2.1397350130009727,
+        "npuRuns": 0,
+        "seconds": 2.133215,
+        "audio": 0.7430385487528345,
+        "wavSha256": "5c05d497507377a721ea28fc4b5584dd1b4c7e6911d947b101b4506e7217a987"
+      },
+      {
+        "case": "hotword",
+        "iteration": 1,
+        "wall": 6.319043433000843,
+        "npuRuns": 294,
+        "seconds": 6.3109759,
+        "audio": 7.9249375,
+        "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+        "encoder": 3.1445792,
+        "decoder": 3.1659904
+      },
+      {
+        "case": "sample",
+        "iteration": 1,
+        "wall": 4.84377146999941,
+        "npuRuns": 294,
+        "seconds": 4.8347913,
+        "audio": 6,
+        "text": "我想问我在滨海新区有房",
+        "encoder": 2.590665,
+        "decoder": 2.2437206
+      },
+      {
+        "case": "asr_example",
+        "iteration": 1,
+        "wall": 4.474744905999614,
+        "npuRuns": 294,
+        "seconds": 4.4672969,
+        "audio": 4.5226875,
+        "text": "欢迎大家来到魔搭社区进行体验。",
+        "encoder": 1.674885,
+        "decoder": 2.7919309000000005
+      },
+      {
+        "case": "asr_example",
+        "iteration": 2,
+        "wall": 4.191133375999925,
+        "npuRuns": 294,
+        "seconds": 4.1844871,
+        "audio": 4.5226875,
+        "text": "欢迎大家来到魔搭社区进行体验。",
+        "encoder": 1.6931213,
+        "decoder": 2.4909977
+      },
+      {
+        "case": "sample",
+        "iteration": 2,
+        "wall": 4.540631215000758,
+        "npuRuns": 294,
+        "seconds": 4.5330082,
+        "audio": 6,
+        "text": "我想问我在滨海新区有房",
+        "encoder": 2.4879143,
+        "decoder": 2.0446925
+      },
+      {
+        "case": "hotword",
+        "iteration": 2,
+        "wall": 6.573865812000804,
+        "npuRuns": 294,
+        "seconds": 6.565989,
+        "audio": 7.9249375,
+        "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+        "encoder": 3.149138,
+        "decoder": 3.4164542999999994
+      },
+      {
+        "case": "hello",
+        "iteration": 2,
+        "wall": 2.590061680999497,
+        "npuRuns": 0,
+        "seconds": 2.582273,
+        "audio": 0.7430385487528345,
+        "wavSha256": "5c05d497507377a721ea28fc4b5584dd1b4c7e6911d947b101b4506e7217a987"
+      },
+      {
+        "case": "welcome",
+        "iteration": 2,
+        "wall": 5.58228607700039,
+        "npuRuns": 0,
+        "seconds": 5.575366,
+        "audio": 1.7531065759637188,
+        "wavSha256": "a866ca93bad5227a4c31523cb2f37bff4beb49923fb2ddbd9d4366142f74434e"
+      },
+      {
+        "case": "help",
+        "iteration": 2,
+        "wall": 12.410071112999503,
+        "npuRuns": 0,
+        "seconds": 12.400574,
+        "audio": 3.6687528344671203,
+        "wavSha256": "025dca494cfad1361909f3fc8ed9f6af6961546e6c800ddf18494dca14638a33"
+      },
+      {
+        "case": "help",
+        "iteration": 3,
+        "wall": 12.299794428998212,
+        "npuRuns": 0,
+        "seconds": 12.293498,
+        "audio": 3.6687528344671203,
+        "wavSha256": "025dca494cfad1361909f3fc8ed9f6af6961546e6c800ddf18494dca14638a33"
+      },
+      {
+        "case": "welcome",
+        "iteration": 3,
+        "wall": 5.678085548999661,
+        "npuRuns": 0,
+        "seconds": 5.671755,
+        "audio": 1.7531065759637188,
+        "wavSha256": "a866ca93bad5227a4c31523cb2f37bff4beb49923fb2ddbd9d4366142f74434e"
+      },
+      {
+        "case": "hello",
+        "iteration": 3,
+        "wall": 2.306066639999699,
+        "npuRuns": 0,
+        "seconds": 2.299349,
+        "audio": 0.7430385487528345,
+        "wavSha256": "5c05d497507377a721ea28fc4b5584dd1b4c7e6911d947b101b4506e7217a987"
+      },
+      {
+        "case": "hotword",
+        "iteration": 3,
+        "wall": 6.35204721700029,
+        "npuRuns": 294,
+        "seconds": 6.3432009,
+        "audio": 7.9249375,
+        "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+        "encoder": 3.1377176,
+        "decoder": 3.2047435999999996
+      },
+      {
+        "case": "sample",
+        "iteration": 3,
+        "wall": 4.783073661999879,
+        "npuRuns": 294,
+        "seconds": 4.7761506,
+        "audio": 6,
+        "text": "我想问我在滨海新区有房",
+        "encoder": 2.6202001,
+        "decoder": 2.1554903000000003
+      },
+      {
+        "case": "asr_example",
+        "iteration": 3,
+        "wall": 4.543598629999906,
+        "npuRuns": 294,
+        "seconds": 4.5370775,
+        "audio": 4.5226875,
+        "text": "欢迎大家来到魔搭社区进行体验。",
+        "encoder": 1.7608727,
+        "decoder": 2.7756897
+      }
+    ],
+    "final": [
+      {
+        "health": {
+          "status": "ready",
+          "product": "FunAsrNet",
+          "version": "1.0.2",
+          "runtime": "10.0.15",
+          "engine": "rk3568-npu-encoder-fp16",
+          "npuRuns": 294,
+          "npuWeightBytes": 465715200,
+          "neon": true,
+          "sdot": true,
+          "threads": 4,
+          "asrBusy": false,
+          "ttsBusy": false,
+          "activeSessions": 0,
+          "maxSessions": 4,
+          "asrWorkers": 1,
+          "asrQueued": 0,
+          "ttsWorkers": 1,
+          "ttsQueued": 0
+        }
+      },
+      {
+        "case": "asr_example",
+        "iteration": 0,
+        "wall": 4.595386376000533,
+        "npuRuns": 294,
+        "seconds": 4.3106364,
+        "audio": 4.5226875,
+        "text": "欢迎大家来到魔搭社区进行体验。",
+        "encoder": 2.0732433,
+        "decoder": 2.1944468
+      },
+      {
+        "case": "sample",
+        "iteration": 0,
+        "wall": 4.698776783001449,
+        "npuRuns": 294,
+        "seconds": 4.6872646,
+        "audio": 6,
+        "text": "我想问我在滨海新区有房",
+        "encoder": 2.079782,
+        "decoder": 2.6065108000000006
+      },
+      {
+        "case": "hotword",
+        "iteration": 0,
+        "wall": 6.826516337001522,
+        "npuRuns": 294,
+        "seconds": 6.8158238,
+        "audio": 7.9249375,
+        "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+        "encoder": 2.764479,
+        "decoder": 4.0508066
+      },
+      {
+        "case": "hello",
+        "iteration": 0,
+        "wall": 2.1000694799986377,
+        "npuRuns": 0,
+        "seconds": 1.803949,
+        "audio": 0.7430385487528345,
+        "wavSha256": "730c6883a3b47c64d5f56e74d2e33f8f90814fb62404c6da769664011fa7dd7e"
+      },
+      {
+        "case": "welcome",
+        "iteration": 0,
+        "wall": 1.962000393999915,
+        "npuRuns": 0,
+        "seconds": 1.938169,
+        "audio": 1.7531065759637188,
+        "wavSha256": "8e07fe8047a528267d93228c5dcd27a183d9153fc8aef08071851ba8b552eaed"
+      },
+      {
+        "case": "help",
+        "iteration": 0,
+        "wall": 3.347534935001022,
+        "npuRuns": 0,
+        "seconds": 3.302403,
+        "audio": 3.6687528344671203,
+        "wavSha256": "e8fca528933fe2aaef8631c272f934c0f292710600a744b9197b744e1cf4e6cc"
+      },
+      {
+        "case": "help",
+        "iteration": 1,
+        "wall": 3.4056418710006255,
+        "npuRuns": 0,
+        "seconds": 3.398798,
+        "audio": 3.6687528344671203,
+        "wavSha256": "e8fca528933fe2aaef8631c272f934c0f292710600a744b9197b744e1cf4e6cc"
+      },
+      {
+        "case": "welcome",
+        "iteration": 1,
+        "wall": 1.506362097001329,
+        "npuRuns": 0,
+        "seconds": 1.499883,
+        "audio": 1.7531065759637188,
+        "wavSha256": "8e07fe8047a528267d93228c5dcd27a183d9153fc8aef08071851ba8b552eaed"
+      },
+      {
+        "case": "hello",
+        "iteration": 1,
+        "wall": 0.8471760740012542,
+        "npuRuns": 0,
+        "seconds": 0.840383,
+        "audio": 0.7430385487528345,
+        "wavSha256": "730c6883a3b47c64d5f56e74d2e33f8f90814fb62404c6da769664011fa7dd7e"
+      },
+      {
+        "case": "hotword",
+        "iteration": 1,
+        "wall": 6.583647884999664,
+        "npuRuns": 294,
+        "seconds": 6.5744204,
+        "audio": 7.9249375,
+        "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+        "encoder": 3.0141581,
+        "decoder": 3.5597647
+      },
+      {
+        "case": "sample",
+        "iteration": 1,
+        "wall": 4.385139448999325,
+        "npuRuns": 294,
+        "seconds": 4.3779708,
+        "audio": 6,
+        "text": "我想问我在滨海新区有房",
+        "encoder": 2.3175562,
+        "decoder": 2.0600080000000003
+      },
+      {
+        "case": "asr_example",
+        "iteration": 1,
+        "wall": 4.708451660999344,
+        "npuRuns": 294,
+        "seconds": 4.7002925,
+        "audio": 4.5226875,
+        "text": "欢迎大家来到魔搭社区进行体验。",
+        "encoder": 1.6632973,
+        "decoder": 3.0365735000000003
+      },
+      {
+        "case": "asr_example",
+        "iteration": 2,
+        "wall": 3.875893997001185,
+        "npuRuns": 294,
+        "seconds": 3.868567,
+        "audio": 4.5226875,
+        "text": "欢迎大家来到魔搭社区进行体验。",
+        "encoder": 1.722822,
+        "decoder": 2.1451873
+      },
+      {
+        "case": "sample",
+        "iteration": 2,
+        "wall": 4.446215440999367,
+        "npuRuns": 294,
+        "seconds": 4.4387706,
+        "audio": 6,
+        "text": "我想问我在滨海新区有房",
+        "encoder": 2.3419072,
+        "decoder": 2.0963838999999997
+      },
+      {
+        "case": "hotword",
+        "iteration": 2,
+        "wall": 6.38969826399989,
+        "npuRuns": 294,
+        "seconds": 6.3811885,
+        "audio": 7.9249375,
+        "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+        "encoder": 3.1780668,
+        "decoder": 3.2026699
+      },
+      {
+        "case": "hello",
+        "iteration": 2,
+        "wall": 0.8110300050011574,
+        "npuRuns": 0,
+        "seconds": 0.804361,
+        "audio": 0.7430385487528345,
+        "wavSha256": "730c6883a3b47c64d5f56e74d2e33f8f90814fb62404c6da769664011fa7dd7e"
+      },
+      {
+        "case": "welcome",
+        "iteration": 2,
+        "wall": 1.883565752999857,
+        "npuRuns": 0,
+        "seconds": 1.876415,
+        "audio": 1.7531065759637188,
+        "wavSha256": "8e07fe8047a528267d93228c5dcd27a183d9153fc8aef08071851ba8b552eaed"
+      },
+      {
+        "case": "help",
+        "iteration": 2,
+        "wall": 3.24930482200034,
+        "npuRuns": 0,
+        "seconds": 3.240981,
+        "audio": 3.6687528344671203,
+        "wavSha256": "e8fca528933fe2aaef8631c272f934c0f292710600a744b9197b744e1cf4e6cc"
+      },
+      {
+        "case": "help",
+        "iteration": 3,
+        "wall": 3.3881718320008076,
+        "npuRuns": 0,
+        "seconds": 3.3806,
+        "audio": 3.6687528344671203,
+        "wavSha256": "e8fca528933fe2aaef8631c272f934c0f292710600a744b9197b744e1cf4e6cc"
+      },
+      {
+        "case": "welcome",
+        "iteration": 3,
+        "wall": 1.4920578969995404,
+        "npuRuns": 0,
+        "seconds": 1.485465,
+        "audio": 1.7531065759637188,
+        "wavSha256": "8e07fe8047a528267d93228c5dcd27a183d9153fc8aef08071851ba8b552eaed"
+      },
+      {
+        "case": "hello",
+        "iteration": 3,
+        "wall": 0.9094482809996407,
+        "npuRuns": 0,
+        "seconds": 0.902653,
+        "audio": 0.7430385487528345,
+        "wavSha256": "730c6883a3b47c64d5f56e74d2e33f8f90814fb62404c6da769664011fa7dd7e"
+      },
+      {
+        "case": "hotword",
+        "iteration": 3,
+        "wall": 6.492351118999068,
+        "npuRuns": 294,
+        "seconds": 6.4834745,
+        "audio": 7.9249375,
+        "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+        "encoder": 3.0437846,
+        "decoder": 3.4392178999999996
+      },
+      {
+        "case": "sample",
+        "iteration": 3,
+        "wall": 4.3883414049996645,
+        "npuRuns": 294,
+        "seconds": 4.3813093,
+        "audio": 6,
+        "text": "我想问我在滨海新区有房",
+        "encoder": 2.3001026,
+        "decoder": 2.0808287
+      },
+      {
+        "case": "asr_example",
+        "iteration": 3,
+        "wall": 4.719514457001424,
+        "npuRuns": 294,
+        "seconds": 4.7128384,
+        "audio": 4.5226875,
+        "text": "欢迎大家来到魔搭社区进行体验。",
+        "encoder": 1.716653,
+        "decoder": 2.9956835
+      }
+    ],
+    "final-repeat": [
+      {
+        "health": {
+          "status": "ready",
+          "product": "FunAsrNet",
+          "version": "1.0.2",
+          "runtime": "10.0.15",
+          "engine": "rk3568-npu-encoder-fp16",
+          "npuRuns": 3822,
+          "npuWeightBytes": 465715200,
+          "neon": true,
+          "sdot": true,
+          "threads": 4,
+          "asrBusy": false,
+          "ttsBusy": false,
+          "activeSessions": 0,
+          "maxSessions": 4,
+          "asrWorkers": 1,
+          "asrQueued": 0,
+          "ttsWorkers": 1,
+          "ttsQueued": 0
+        }
+      },
+      {
+        "case": "asr_example",
+        "iteration": 0,
+        "wall": 3.6362377850000485,
+        "npuRuns": 294,
+        "seconds": 3.6271686,
+        "audio": 4.5226875,
+        "text": "欢迎大家来到魔搭社区进行体验。",
+        "encoder": 1.4935516,
+        "decoder": 2.1330384000000002
+      },
+      {
+        "case": "sample",
+        "iteration": 0,
+        "wall": 4.72466237899971,
+        "npuRuns": 294,
+        "seconds": 4.7173671,
+        "audio": 6,
+        "text": "我想问我在滨海新区有房",
+        "encoder": 2.308458,
+        "decoder": 2.4084148
+      },
+      {
+        "case": "hotword",
+        "iteration": 0,
+        "wall": 6.228021126000385,
+        "npuRuns": 294,
+        "seconds": 6.2197103,
+        "audio": 7.9249375,
+        "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+        "encoder": 3.0597339,
+        "decoder": 3.1594995000000003
+      },
+      {
+        "case": "hello",
+        "iteration": 0,
+        "wall": 0.8073807709988614,
+        "npuRuns": 0,
+        "seconds": 0.799756,
+        "audio": 0.7430385487528345,
+        "wavSha256": "730c6883a3b47c64d5f56e74d2e33f8f90814fb62404c6da769664011fa7dd7e"
+      },
+      {
+        "case": "welcome",
+        "iteration": 0,
+        "wall": 1.891392409999753,
+        "npuRuns": 0,
+        "seconds": 1.884041,
+        "audio": 1.7531065759637188,
+        "wavSha256": "8e07fe8047a528267d93228c5dcd27a183d9153fc8aef08071851ba8b552eaed"
+      },
+      {
+        "case": "help",
+        "iteration": 0,
+        "wall": 3.2028927829996974,
+        "npuRuns": 0,
+        "seconds": 3.194974,
+        "audio": 3.6687528344671203,
+        "wavSha256": "e8fca528933fe2aaef8631c272f934c0f292710600a744b9197b744e1cf4e6cc"
+      },
+      {
+        "case": "help",
+        "iteration": 1,
+        "wall": 3.435694865000187,
+        "npuRuns": 0,
+        "seconds": 3.428572,
+        "audio": 3.6687528344671203,
+        "wavSha256": "e8fca528933fe2aaef8631c272f934c0f292710600a744b9197b744e1cf4e6cc"
+      },
+      {
+        "case": "welcome",
+        "iteration": 1,
+        "wall": 1.5360546189986053,
+        "npuRuns": 0,
+        "seconds": 1.528199,
+        "audio": 1.7531065759637188,
+        "wavSha256": "8e07fe8047a528267d93228c5dcd27a183d9153fc8aef08071851ba8b552eaed"
+      },
+      {
+        "case": "hello",
+        "iteration": 1,
+        "wall": 0.8213062200011336,
+        "npuRuns": 0,
+        "seconds": 0.814289,
+        "audio": 0.7430385487528345,
+        "wavSha256": "730c6883a3b47c64d5f56e74d2e33f8f90814fb62404c6da769664011fa7dd7e"
+      },
+      {
+        "case": "hotword",
+        "iteration": 1,
+        "wall": 6.3547183709997626,
+        "npuRuns": 294,
+        "seconds": 6.3455985,
+        "audio": 7.9249375,
+        "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+        "encoder": 3.182448,
+        "decoder": 3.1627448000000005
+      },
+      {
+        "case": "sample",
+        "iteration": 1,
+        "wall": 4.3728002259995264,
+        "npuRuns": 294,
+        "seconds": 4.365155,
+        "audio": 6,
+        "text": "我想问我在滨海新区有房",
+        "encoder": 2.2986929,
+        "decoder": 2.0660097000000004
+      },
+      {
+        "case": "asr_example",
+        "iteration": 1,
+        "wall": 5.2460649509994255,
+        "npuRuns": 294,
+        "seconds": 5.2386901,
+        "audio": 4.5226875,
+        "text": "欢迎大家来到魔搭社区进行体验。",
+        "encoder": 1.7553846,
+        "decoder": 3.4828111
+      },
+      {
+        "case": "asr_example",
+        "iteration": 2,
+        "wall": 4.463598137999725,
+        "npuRuns": 294,
+        "seconds": 4.456792,
+        "audio": 4.5226875,
+        "text": "欢迎大家来到魔搭社区进行体验。",
+        "encoder": 1.6786149,
+        "decoder": 2.7777396
+      },
+      {
+        "case": "sample",
+        "iteration": 2,
+        "wall": 4.418470331000208,
+        "npuRuns": 294,
+        "seconds": 4.4100195,
+        "audio": 6,
+        "text": "我想问我在滨海新区有房",
+        "encoder": 2.0699007,
+        "decoder": 2.3396664000000005
+      },
+      {
+        "case": "hotword",
+        "iteration": 2,
+        "wall": 6.279102516000421,
+        "npuRuns": 294,
+        "seconds": 6.2712557,
+        "audio": 7.9249375,
+        "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+        "encoder": 3.0117394,
+        "decoder": 3.2589193
+      },
+      {
+        "case": "hello",
+        "iteration": 2,
+        "wall": 1.3073829929999192,
+        "npuRuns": 0,
+        "seconds": 1.301314,
+        "audio": 0.7430385487528345,
+        "wavSha256": "730c6883a3b47c64d5f56e74d2e33f8f90814fb62404c6da769664011fa7dd7e"
+      },
+      {
+        "case": "welcome",
+        "iteration": 2,
+        "wall": 1.670594314000482,
+        "npuRuns": 0,
+        "seconds": 1.663846,
+        "audio": 1.7531065759637188,
+        "wavSha256": "8e07fe8047a528267d93228c5dcd27a183d9153fc8aef08071851ba8b552eaed"
+      },
+      {
+        "case": "help",
+        "iteration": 2,
+        "wall": 2.9798624249997374,
+        "npuRuns": 0,
+        "seconds": 2.972003,
+        "audio": 3.6687528344671203,
+        "wavSha256": "e8fca528933fe2aaef8631c272f934c0f292710600a744b9197b744e1cf4e6cc"
+      },
+      {
+        "case": "help",
+        "iteration": 3,
+        "wall": 3.424457243998404,
+        "npuRuns": 0,
+        "seconds": 3.417148,
+        "audio": 3.6687528344671203,
+        "wavSha256": "e8fca528933fe2aaef8631c272f934c0f292710600a744b9197b744e1cf4e6cc"
+      },
+      {
+        "case": "welcome",
+        "iteration": 3,
+        "wall": 1.5203255220003484,
+        "npuRuns": 0,
+        "seconds": 1.51277,
+        "audio": 1.7531065759637188,
+        "wavSha256": "8e07fe8047a528267d93228c5dcd27a183d9153fc8aef08071851ba8b552eaed"
+      },
+      {
+        "case": "hello",
+        "iteration": 3,
+        "wall": 0.8199207920006302,
+        "npuRuns": 0,
+        "seconds": 0.812758,
+        "audio": 0.7430385487528345,
+        "wavSha256": "730c6883a3b47c64d5f56e74d2e33f8f90814fb62404c6da769664011fa7dd7e"
+      },
+      {
+        "case": "hotword",
+        "iteration": 3,
+        "wall": 6.334068752999883,
+        "npuRuns": 294,
+        "seconds": 6.3247123,
+        "audio": 7.9249375,
+        "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+        "encoder": 3.1352015,
+        "decoder": 3.1889899
+      },
+      {
+        "case": "sample",
+        "iteration": 3,
+        "wall": 4.3862607259998185,
+        "npuRuns": 294,
+        "seconds": 4.3781812,
+        "audio": 6,
+        "text": "我想问我在滨海新区有房",
+        "encoder": 2.3175136,
+        "decoder": 2.0602164
+      },
+      {
+        "case": "asr_example",
+        "iteration": 3,
+        "wall": 4.575801377000971,
+        "npuRuns": 294,
+        "seconds": 4.5689515,
+        "audio": 4.5226875,
+        "text": "欢迎大家来到魔搭社区进行体验。",
+        "encoder": 1.7371347,
+        "decoder": 2.8313741
+      }
+    ]
+  },
+  "start": {
+    "readySeconds": 32.08,
+    "health": {
+      "status": "ready",
+      "product": "FunAsrNet",
+      "version": "1.0.2",
+      "runtime": "10.0.15",
+      "engine": "rk3568-npu-encoder-fp16",
+      "npuRuns": 294,
+      "npuWeightBytes": 465715200,
+      "neon": true,
+      "sdot": true,
+      "threads": 4,
+      "asrBusy": false,
+      "ttsBusy": false,
+      "activeSessions": 0,
+      "maxSessions": 4,
+      "asrWorkers": 1,
+      "asrQueued": 0,
+      "ttsWorkers": 1,
+      "ttsQueued": 0
+    }
+  },
+  "boardChecks": "PASS 9613081 checks; ARM NEON=True, SDOT=True; runtime=10.0.15"
+}

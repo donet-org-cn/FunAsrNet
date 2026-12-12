@@ -23,7 +23,8 @@ public sealed partial class TensorMath
     /// <param name="epsilon">用于避免归一化除零的正数稳定项。</param>
     /// <param name="rms">为 true 时执行 RMSNorm，否则执行 LayerNorm。</param>
     /// <returns>按计算顺序排列的浮点结果数组。</returns>
-    private static float[] VectorNorm(float[] x, int width, float[] scale, float[]? bias, float epsilon, bool rms)
+    /// <param name="team">可选的执行上下文，用于按行并行处理较大的输入。</param>
+    private static float[] VectorNorm(float[] x, int width, float[] scale, float[]? bias, float epsilon, bool rms, TensorMath? team = null)
     {
         if (width <= 0 || x.Length % width != 0 || scale.Length != width || (bias is not null && bias.Length != width))
         {
@@ -31,7 +32,42 @@ public sealed partial class TensorMath
         }
 
         var y = TensorWorkspace.Allocate(x.Length);
-        for (int offset = 0; offset < x.Length; offset += width)
+        if (team is not null && x.Length >= 16384 && x.Length / width >= 16)
+        {
+            team.For(x.Length / width, row => VectorNormRows(x, y, width, scale, bias, epsilon, rms, row * width, (row + 1) * width));
+        }
+        else
+        {
+            VectorNormRows(x, y, width, scale, bias, epsilon, rms, 0, x.Length);
+        }
+        return y;
+    }
+
+    /// <summary>在同一个算子线程组中独立归一化各行，保持每行的双精度归约顺序。</summary>
+    /// <param name="x">逐行连续的输入。</param>
+    /// <param name="width">通道数。</param>
+    /// <param name="scale">逐通道缩放。</param>
+    /// <param name="bias">逐通道偏置。</param>
+    /// <param name="epsilon">方差稳定项。</param>
+    /// <param name="rms">是否执行 RMSNorm。</param>
+    internal float[] NormalizeRows(float[] x, int width, float[] scale, float[]? bias, float epsilon, bool rms = false) =>
+        Simd && Optimized && System.Runtime.Intrinsics.Arm.AdvSimd.Arm64.IsSupported && VectorElementwise
+            ? VectorNorm(x, width, scale, bias, epsilon, rms, this)
+            : Norm(x, width, scale, bias, epsilon, rms);
+
+    /// <summary>按原顺序计算指定范围内的完整行。</summary>
+    /// <param name="x">输入矩阵。</param>
+    /// <param name="y">输出矩阵。</param>
+    /// <param name="width">每行宽度。</param>
+    /// <param name="scale">逐通道缩放。</param>
+    /// <param name="bias">逐通道偏置。</param>
+    /// <param name="epsilon">方差稳定项。</param>
+    /// <param name="rms">是否执行 RMSNorm。</param>
+    /// <param name="start">起始元素偏移。</param>
+    /// <param name="end">结束元素偏移，不包含该元素。</param>
+    private static void VectorNormRows(float[] x, float[] y, int width, float[] scale, float[]? bias, float epsilon, bool rms, int start, int end)
+    {
+        for (int offset = start; offset < end; offset += width)
         {
             double mean = 0;
             if (!rms)
@@ -96,7 +132,6 @@ public sealed partial class TensorMath
             }
         }
 
-        return y;
     }
 
     /// <summary>
@@ -157,6 +192,28 @@ public sealed partial class TensorMath
         {
             x[i] *= inv;
         }
+    }
+
+    /// <summary>把预填充的大段标量指数分给多个线程，保持 MathF.Exp 的舍入。</summary>
+    /// <param name="gate">门控输入和结果。</param>
+    /// <param name="up">上投影输入。</param>
+    internal void DecoderSilu(float[] gate, float[] up)
+    {
+        const int block = 1024;
+        if (!System.Runtime.Intrinsics.Arm.AdvSimd.Arm64.IsSupported || !Simd || !Optimized || VectorTranscendentals
+            || gate.Length < 8192 || gate.Length != up.Length)
+        {
+            SiluMultiply(gate, up);
+            return;
+        }
+        For((gate.Length + block - 1) / block, chunk =>
+        {
+            int start = block * chunk, end = Math.Min(start + block, gate.Length);
+            for (int i = start; i < end; ++i)
+            {
+                gate[i] = gate[i] / (1 + MathF.Exp(-gate[i])) * up[i];
+            }
+        });
     }
 
     /// <summary>

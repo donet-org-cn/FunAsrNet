@@ -1,0 +1,509 @@
+{
+ "vsOriginal":[
+  {
+   "name":"asr_example",
+   "steps":9,
+   "Text":"欢迎大家来到魔搭社区进行体验。",
+   "npuRuns":299,
+   "sameSha256":{
+    "fbank":"037E9C9E5E11A5E8A18DBA587DD2750EC25EE06249E9035F4147224A57689680",
+    "encoder0":"7747E83990ED0F8B902424F898665AA528D91744FD1184E7C270B73EC7C14ADB",
+    "after_norm":"13587C1CCCE9242BE6F3830F04923EA2DBA75374561D305B5EE0CAB3D3EFC9B1",
+    "tp_norm":"3A36146927AAFDF7BEF4B44C190EAE4B9B0086D59CFDC05B137382B3A4443169",
+    "adaptor":"F655AE1DF214F7B6A8A42A6C2855F7DD29D8030C70E22CE598AA86E258106373",
+    "qwen_layer0":"D5E5C7618E8E10D478371E657F2B7C461F00E02B23AAFFF7C7243BBCB6E4FF53",
+    "logits-0":"6FA3B2A064E93FE5DA64B5131EE0D1B4A84DB6911E9DE5171316F09B9F24C8F6",
+    "logits-1":"3D48558FF4DA546140BB5CA76D5861CDCDDB95192FE207FD504D6BD53D4966FF",
+    "logits-2":"3B4EDBBDF13080718AEA3B9F35686D8DA3F1638233E5282BA5053046033E54FE",
+    "logits-3":"B1BDD55F03D3A9340D4A2AC6CCF4C48DAA042A559FF9D34F39CE9C4A3AFD3393",
+    "logits-4":"F74C13F0D5261760797A3E5FECC22ECC12D0DCD556FEEF77DC124D8B6BCAD57D",
+    "logits-5":"ADCB8C680DD68D163A80C489E2D77E57D2BC4473FEA2BAC2D0F6E5451E7465B8",
+    "logits-6":"AC5EE93CD26FDFF4E8FA72488A8E27149B8E4869DC15B5F576E8414EEDC9EFE3",
+    "logits-7":"C7B8547465B89C56DA24DDC854C3C2854F6637C42870F0E9037372702F004D77",
+    "logits-8":"3FCFC0062AB924CDD978D143B8BB7866AB67767B6664B3729830FF5DA3D85408"
+   }
+  },
+  {
+   "name":"sample",
+   "steps":8,
+   "Text":"我想问我在滨海新区有房",
+   "npuRuns":299,
+   "sameSha256":{
+    "fbank":"29A2FEA4AD9905FBB872F2ACB1655943F8B8AE16191C2473710902DD4E92E962",
+    "encoder0":"8B9C181EEF5C41AE5A61EC7C5FD46AAA8A39F175BD892DC2E72C79542C90BBB5",
+    "after_norm":"2D7BDAA8BDAF05472B18376C82C5A2EB01A410B498065C6D01038045CD47C831",
+    "tp_norm":"E0BBEA33BF701AFF69B6C79A5385295EF389CD74F1A488B35ED856160E6121A3",
+    "adaptor":"A4C23ACC529CAF882F27A7D7EA96D22D0DAE5DD89B320CD1924B2158B1A08A4A",
+    "qwen_layer0":"D5E5C7618E8E10D478371E657F2B7C461F00E02B23AAFFF7C7243BBCB6E4FF53",
+    "logits-0":"0D4C2F35B242445838FD2CA0D3B9597F7DB0517E1F6802A86E35B9A6E55236EC",
+    "logits-1":"4711972E348C83C6EBD8EFAD5D49E67AA04C63B5F4FB21C1DA2F083283E3571D",
+    "logits-2":"2DC05C4EEAD9049A0B0B052401B8C7BC5BA68E52C4547E65FC3F5587574414A5",
+    "logits-3":"90A48CC20ECAE3E18C51325615B3331A0EB72AEAEB2B6D1DFF59082FB901CBA4",
+    "logits-4":"0CE21DF052374D76C66FAAACCF7403E54D7BB1338E168C4C1D1A5BFBC9F6AF98",
+    "logits-5":"485E374FEAD9D6F08173F7E6AC6E0CBA94754278234EB136ABC0B93AD1CBD0D7",
+    "logits-6":"348C9010D7C00B0220E09C7F4C38E0EB1B459FF1DD006130631D1FA68571558A",
+    "logits-7":"336012704B3421D724271D63F1086272E2C79CE20639EFD0C3CE988914588804"
+   }
+  },
+  {
+   "name":"hotword",
+   "steps":13,
+   "Text":"国务院发展研究中心市场经济研究所副所长邓郁松认为",
+   "npuRuns":299,
+   "sameSha256":{
+    "fbank":"F021FFC0974F14790E0D69F9B01FD3559B50AE3E72B9BE60978278CC426A1EB6",
+    "encoder0":"5A45E5350C7B7AF7E12FB6447DCAF0FD9A5D4A004CAFC4C578FE1B05AF401EE9",
+    "after_norm":"76B7367375DEEC6A72D48470F3F584A47DBBF61F2AD526F1D0A26EE82F078C57",
+    "tp_norm":"1CC058F7487390A7993F94BBADABF52ECEE45696CE36BA1899B188BC0C8B927B",
+    "adaptor":"19ED4A207D330817F22E1670395E68B595D868E6E672ECB09FC06785BE4DB198",
+    "qwen_layer0":"D5E5C7618E8E10D478371E657F2B7C461F00E02B23AAFFF7C7243BBCB6E4FF53",
+    "logits-0":"E6E25A724BD9BC97D88AC1CD4B3434B63A4A25B135FE5ABEBECB3ED8F6238459",
+    "logits-1":"C462816963A8EB3A4A9D155EC78C158B990707F1E60D7E4DDE096355D0D635A8",
+    "logits-2":"8237B4B664209111A78614C9FF7BEE8E5165C6BB2E952434D6052DD55B19775D",
+    "logits-3":"BAA2A27CB7D8D5D102CD2DE83E581C307751CD52CE1421CAD2296622330A3A5C",
+    "logits-4":"35EDFC1F17A748258A618F02EED7301C196134C7B5EF305A7ADD836BD2A79596",
+    "logits-5":"F08D9989FC6F47B4DE53A27EF3BF259254B534FC69FB4FDAEE91A584B24117E8",
+    "logits-6":"7FA0CEC1F6CDDB89EA90836DAFE640171F5FF2B84BCE0EDA043A5206B94ED0E5",
+    "logits-7":"F8725B428E6DB7A604CE5CD81AA1F4DF5C925561C49C70286FD798B851A1C1B2",
+    "logits-8":"11CA554DCE7633C832A423BE0884CBC26A43FC0308FF715389CBF9FEA8EAE2B3",
+    "logits-9":"6ED2B429B03A9E51C3B94EDC5B6E26149768BA8CD8D637EBD0F43FA3F09F7FEE",
+    "logits-10":"53F95A88328BFEEDC1753BFD979677DB5C331F400E93775C9CC2EC6EBDD82B15",
+    "logits-11":"80DB46F3A39FFD4220F7D321ABEBF41B53B52DD0BFE47603E06D2604E4D35008",
+    "logits-12":"CBC587E18F1F1E28600C550B8770306A5BC14DFCA02A18B3C86B84D7E898E03F"
+   }
+  }
+ ],
+ "draftOnOff":[
+  {
+   "key":"asr_example",
+   "cap":128,
+   "Text":"欢迎大家来到魔搭社区进行体验。",
+   "GeneratedTokens":8,
+   "steps":14,
+   "logits":9,
+   "runs":299,
+   "aSeconds":3.3099333,
+   "bSeconds":1.8493367,
+   "detail":[
+    "Draft 8/3",
+    "Draft 5/5"
+   ]
+  },
+  {
+   "key":"asr_example",
+   "cap":2,
+   "Text":"欢迎大家来到",
+   "GeneratedTokens":2,
+   "steps":8,
+   "logits":3,
+   "runs":299,
+   "aSeconds":1.7252781,
+   "bSeconds":1.7540413,
+   "detail":[
+    "Draft 2/2"
+   ]
+  },
+  {
+   "key":"asr_example",
+   "cap":5,
+   "Text":"欢迎大家来到魔搭社区",
+   "GeneratedTokens":5,
+   "steps":11,
+   "logits":6,
+   "runs":299,
+   "aSeconds":2.3318104,
+   "bSeconds":1.6970741,
+   "detail":[
+    "Draft 5/3",
+    "Draft 2/2"
+   ]
+  },
+  {
+   "key":"asr_example",
+   "cap":1,
+   "Text":"欢迎大家",
+   "GeneratedTokens":1,
+   "steps":7,
+   "logits":2,
+   "runs":294,
+   "aSeconds":1.7556858,
+   "bSeconds":1.5653977,
+   "detail":[]
+  },
+  {
+   "key":"asr_example",
+   "cap":0,
+   "Text":"",
+   "GeneratedTokens":0,
+   "steps":6,
+   "logits":1,
+   "runs":294,
+   "aSeconds":1.3694189,
+   "bSeconds":1.3715604,
+   "detail":[]
+  },
+  {
+   "key":"hotword",
+   "cap":128,
+   "Text":"国务院发展研究中心市场经济研究所副所长邓郁松认为",
+   "GeneratedTokens":12,
+   "steps":18,
+   "logits":13,
+   "runs":299,
+   "aSeconds":4.8178423,
+   "bSeconds":3.1208849,
+   "detail":[
+    "Draft 12/10",
+    "Draft 3/2"
+   ]
+  },
+  {
+   "key":"market-3s",
+   "cap":128,
+   "Text":"发展研究中心市场经济研究",
+   "GeneratedTokens":4,
+   "steps":10,
+   "logits":5,
+   "runs":299,
+   "aSeconds":1.7580369,
+   "bSeconds":1.5728393,
+   "detail":[
+    "Draft 5/4",
+    "Draft 2/0"
+   ]
+  },
+  {
+   "key":"market-5.9s",
+   "cap":128,
+   "Text":"国务院发展研究中心市场经济研究所副所长等。",
+   "GeneratedTokens":10,
+   "steps":16,
+   "logits":11,
+   "runs":299,
+   "aSeconds":3.8564828,
+   "bSeconds":1.9307487,
+   "detail":[
+    "Draft 10/10"
+   ]
+  },
+  {
+   "key":"sample",
+   "cap":128,
+   "Text":"我想问我在滨海新区有房",
+   "GeneratedTokens":7,
+   "steps":13,
+   "logits":8,
+   "runs":299,
+   "aSeconds":3.3576313000000004,
+   "bSeconds":2.0426079,
+   "detail":[
+    "Draft 8/7"
+   ]
+  },
+  {
+   "key":"sample",
+   "cap":2,
+   "Text":"我想问",
+   "GeneratedTokens":2,
+   "steps":8,
+   "logits":3,
+   "runs":299,
+   "aSeconds":2.1803717,
+   "bSeconds":1.863923,
+   "detail":[
+    "Draft 2/2"
+   ]
+  },
+  {
+   "key":"sample",
+   "cap":5,
+   "Text":"我想问我在滨海新区",
+   "GeneratedTokens":5,
+   "steps":11,
+   "logits":6,
+   "runs":299,
+   "aSeconds":2.6524057,
+   "bSeconds":2.1551059,
+   "detail":[
+    "Draft 5/5"
+   ]
+  },
+  {
+   "key":"sample",
+   "cap":1,
+   "Text":"我想",
+   "GeneratedTokens":1,
+   "steps":7,
+   "logits":2,
+   "runs":294,
+   "aSeconds":2.0162434,
+   "bSeconds":1.8986252,
+   "detail":[]
+  },
+  {
+   "key":"sample",
+   "cap":0,
+   "Text":"",
+   "GeneratedTokens":0,
+   "steps":6,
+   "logits":1,
+   "runs":294,
+   "aSeconds":2.0529863,
+   "bSeconds":1.7231559,
+   "detail":[]
+  },
+  {
+   "key":"sv-zh",
+   "cap":128,
+   "Text":"开饭时间早上九点至下午五点。",
+   "GeneratedTokens":11,
+   "steps":17,
+   "logits":12,
+   "runs":299,
+   "aSeconds":4.313258,
+   "bSeconds":1.9172182,
+   "detail":[
+    "Draft 11/11"
+   ]
+  },
+  {
+   "key":"vad-00",
+   "cap":128,
+   "Text":"试错的过程很简单，而今特别是今天报名昌学卡的同学，你们可以",
+   "GeneratedTokens":17,
+   "steps":23,
+   "logits":18,
+   "runs":299,
+   "aSeconds":5.2161888,
+   "bSeconds":3.3439879,
+   "detail":[
+    "Draft 12/5",
+    "Draft 7/2",
+    "Draft 7/1",
+    "Draft 7/7",
+    "Draft 3/2"
+   ]
+  },
+  {
+   "key":"vad-01",
+   "cap":128,
+   "Text":"听到后面的有专门的活动课，他会大大降低你的试错成本。",
+   "GeneratedTokens":16,
+   "steps":22,
+   "logits":17,
+   "runs":299,
+   "aSeconds":5.0679657,
+   "bSeconds":2.9169432,
+   "detail":[
+    "Draft 12/2",
+    "Draft 7/7",
+    "Draft 7/2",
+    "Draft 5/5"
+   ]
+  },
+  {
+   "key":"vad-02",
+   "cap":128,
+   "Text":"其实你也可以过来听课，为什么你自己写嘛？我写今天写五个点，我就撕。",
+   "GeneratedTokens":21,
+   "steps":27,
+   "logits":22,
+   "runs":299,
+   "aSeconds":6.0140993,
+   "bSeconds":3.4602055,
+   "detail":[
+    "Draft 12/4",
+    "Draft 7/7",
+    "Draft 7/7",
+    "Draft 3/2",
+    "Draft 1/1"
+   ]
+  },
+  {
+   "key":"vad-03",
+   "cap":128,
+   "Text":"试试验一下，反正这五个点不行，我再写五个点。这是再不行，那再写五个点嘛。",
+   "GeneratedTokens":27,
+   "steps":33,
+   "logits":28,
+   "runs":299,
+   "aSeconds":7.3171061,
+   "bSeconds":4.7251184,
+   "detail":[
+    "Draft 12/1",
+    "Draft 7/4",
+    "Draft 7/8",
+    "Draft 7/3",
+    "Draft 7/1",
+    "Draft 7/1",
+    "Draft 3/4",
+    "Draft 7/5",
+    "Draft 3/0"
+   ]
+  },
+  {
+   "key":"vad-04",
+   "cap":128,
+   "Text":"你总会所谓的活动大神和所谓的高手。",
+   "GeneratedTokens":10,
+   "steps":16,
+   "logits":11,
+   "runs":299,
+   "aSeconds":3.6371406,
+   "bSeconds":2.4970516,
+   "detail":[
+    "Draft 12/5",
+    "Draft 7/5"
+   ]
+  },
+  {
+   "key":"vad-05",
+   "cap":128,
+   "Text":"都是只有一个，把所有的错，所有的坑全给我趟一遍，留下证据。",
+   "GeneratedTokens":17,
+   "steps":23,
+   "logits":18,
+   "runs":299,
+   "aSeconds":5.407436,
+   "bSeconds":4.0557605,
+   "detail":[
+    "Draft 12/3",
+    "Draft 7/5",
+    "Draft 7/6",
+    "Draft 3/3"
+   ]
+  },
+  {
+   "key":"vad-06",
+   "cap":128,
+   "Text":"正确的你就是所谓的大神，明白吗？所以说关于活动通过这一块，我只送给你们四个字。",
+   "GeneratedTokens":24,
+   "steps":30,
+   "logits":25,
+   "runs":299,
+   "aSeconds":10.123501,
+   "bSeconds":3.9586199,
+   "detail":[
+    "Draft 12/1",
+    "Draft 7/5",
+    "Draft 7/8",
+    "Draft 7/1",
+    "Draft 7/2",
+    "Draft 7/7"
+   ]
+  },
+  {
+   "key":"vad-07",
+   "cap":128,
+   "Text":"啊，换位思考。如果说你要想降低你的试错成本，今天",
+   "GeneratedTokens":16,
+   "steps":22,
+   "logits":17,
+   "runs":299,
+   "aSeconds":4.908628,
+   "bSeconds":3.4135732,
+   "detail":[
+    "Draft 12/1",
+    "Draft 7/1",
+    "Draft 3/4",
+    "Draft 7/8",
+    "Draft 2/1",
+    "Draft 2/1"
+   ]
+  },
+  {
+   "key":"vad-08",
+   "cap":128,
+   "Text":"来这里你们就是对的，因为有唱唱学卡这个机会，所以说关于活动过于不过。",
+   "GeneratedTokens":21,
+   "steps":27,
+   "logits":22,
+   "runs":299,
+   "aSeconds":6.207555900000001,
+   "bSeconds":3.5563344,
+   "detail":[
+    "Draft 12/6",
+    "Draft 7/4",
+    "Draft 7/2",
+    "Draft 7/4",
+    "Draft 7/1",
+    "Draft 4/4"
+   ]
+  },
+  {
+   "key":"vad-09",
+   "cap":128,
+   "Text":"这个问题或者活动很难通过这个话题，呃，如果真的要坐下来聊的话，要聊一天。",
+   "GeneratedTokens":22,
+   "steps":28,
+   "logits":23,
+   "runs":299,
+   "aSeconds":6.1711737,
+   "bSeconds":3.6257346,
+   "detail":[
+    "Draft 12/1",
+    "Draft 7/8",
+    "Draft 7/1",
+    "Draft 7/8",
+    "Draft 6/4",
+    "Draft 3/0"
+   ]
+  },
+  {
+   "key":"vad-10",
+   "cap":128,
+   "Text":"但是我觉得我刚才说的四个字足够好，谢谢。好，非常感谢那个三胖老师的回答。",
+   "GeneratedTokens":23,
+   "steps":29,
+   "logits":24,
+   "runs":299,
+   "aSeconds":6.6082938,
+   "bSeconds":4.0458226,
+   "detail":[
+    "Draft 12/1",
+    "Draft 7/8",
+    "Draft 7/3",
+    "Draft 7/1",
+    "Draft 7/8",
+    "Draft 3/2",
+    "Draft 2/0"
+   ]
+  },
+  {
+   "key":"vad-11",
+   "cap":128,
+   "Text":"三毛老师说，我们在整个店铺的这个活动当中，我们要学会换位思考。其实",
+   "GeneratedTokens":20,
+   "steps":26,
+   "logits":21,
+   "runs":299,
+   "aSeconds":5.1771759,
+   "bSeconds":3.3847609,
+   "detail":[
+    "Draft 12/2",
+    "Draft 7/1",
+    "Draft 7/4",
+    "Draft 7/8",
+    "Draft 5/4",
+    "Draft 2/1"
+   ]
+  },
+  {
+   "key":"welcome-2s",
+   "cap":128,
+   "Text":"欢迎大家。",
+   "GeneratedTokens":2,
+   "steps":8,
+   "logits":3,
+   "runs":299,
+   "aSeconds":1.1975645,
+   "bSeconds":0.8626667,
+   "detail":[
+    "Draft 2/2"
+   ]
+  }
+ ],
+ "arm64":"PASS 9691645 checks; ARM NEON=True, SDOT=True; runtime=10.0.15\n100000 PCMA 20ms frames + float conversion: 87.770 ms",
+ "windows":"PASS 10004698 checks; ARM NEON=False, SDOT=False; runtime=10.0.15",
+ "npuWeightFileSHA256":"ac582b1bbdcf235b52f9e0a0ff825d1fe310a7322494f94538a554d6148c42b3"
+}

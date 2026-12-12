@@ -18,6 +18,11 @@ public sealed class QwenDecoder
     private int _position;
     private int _cachedPrefixLength;
     private int _cacheFrames;
+    /// <summary>所有相关投影均支持单行与多行一致的 ARM 分组点积。</summary>
+    internal bool CanVerifyDraft
+    {
+        get;
+    }
     /// <summary>
     /// 与当前 Qwen 模型配套的字节级分词器。
     /// </summary>
@@ -48,7 +53,7 @@ public sealed class QwenDecoder
         _model = model;
         _math = math;
         _capacity = capacity;
-        // Q8 交错内核依赖 ARM SDOT；其他平台保留行主序，使用已有向量点积。
+        // ARM SDOT 使用交错投影，x86 VNNI 仅为单帧词表准备交错布局。
         if (math.Simd && math.Optimized && Dp.IsSupported && Environment.GetEnvironmentVariable("FUNASRNET_INTERLEAVE") != "0")
         {
             foreach (var w in model.Tensors.Values)
@@ -59,6 +64,12 @@ public sealed class QwenDecoder
                 }
             }
         }
+        else if (math.Simd && math.Optimized && math.FloatBackend is null && System.Runtime.Intrinsics.X86.AvxVnni.IsSupported
+            && Environment.GetEnvironmentVariable("FUNASRNET_INTERLEAVE") != "0" && Environment.GetEnvironmentVariable("FUNASRNET_Q8_VOCAB") != "0"
+            && model.Tensors.TryGetValue("output.weight", out var vocab) && vocab.Quantized is not null && vocab.Rows % 4 == 0)
+        {
+            vocab.PrepareInterleaved(combineScales: false);
+        }
 
         _width = model.Int("qwen3.embedding_length", 1024);
         _heads = model.Int("qwen3.attention.head_count", 16);
@@ -66,6 +77,12 @@ public sealed class QwenDecoder
         _headSize = model.Int("qwen3.attention.key_length", 128);
         _layers = model.Int("qwen3.block_count", 28);
         _epsilon = model.Float("qwen3.attention.layer_norm_rms_epsilon", 1e-6f);
+        // 多行与单行均按相同的 32 列分组执行 SDOT 和 FP32 FMLA。
+        CanVerifyDraft = Dp.IsSupported && math.Simd && math.Optimized && _layers > 1
+            && math.FloatBackend is Rk3568EncoderBackend { DraftEnabled: true }
+            && model.Tensors.TryGetValue("output.weight", out var head) && head.QuantizedInterleaved
+            && model.Tensors.Values.Where(w => w.Name.StartsWith("blk.", StringComparison.Ordinal) && w.Shape.Length == 2)
+                .All(w => w.QuantizedInterleaved);
         _qkvWeights = new Weight[_layers][];
         _gateUpWeights = new Weight[_layers][];
         for (int layer = 0; layer < _layers; ++layer)
@@ -158,7 +175,15 @@ public sealed class QwenDecoder
     /// <param name="frames">输入或输出的时间帧数，具体布局由所在算子定义。</param>
     /// <param name="outputLogits">是否计算最后一个位置的词表输出分数。</param>
     /// <returns>按计算顺序排列的浮点结果数组。</returns>
-    public float[] Decode(float[] embeddings, int frames, bool outputLogits = true)
+    public float[] Decode(float[] embeddings, int frames, bool outputLogits = true) =>
+        Forward(embeddings, frames, outputLogits ? 1 : 0, true);
+
+    /// <summary>执行因果解码。核验草稿时从最后若干个位置同时读取完整的原模型词表。</summary>
+    /// <param name="embeddings">连续的输入嵌入。</param>
+    /// <param name="frames">输入行数。</param>
+    /// <param name="logitRows">末尾需要计算词表分数的行数。</param>
+    /// <param name="emit">普通解码立即通知观察者，批核验由调用方逐行通知。</param>
+    private float[] Forward(float[] embeddings, int frames, int logitRows, bool emit)
     {
         if (frames < 1 || embeddings.Length != frames * _width || _position + frames > _capacity)
         {
@@ -166,6 +191,7 @@ public sealed class QwenDecoder
         }
 
         float[] x = embeddings;
+        int finalFrames = frames;
         int kvWidth = _kvHeads * _headSize, qWidth = _heads * _headSize;
         if (_position + frames > _cacheFrames)
         {
@@ -201,16 +227,39 @@ public sealed class QwenDecoder
             EndMeasure($"DecHalf {frames}", kvStart);
             TensorWorkspace.Release(k);
             TensorWorkspace.Release(v);
-            var attn = TensorWorkspace.Allocate(frames * qWidth, clear: true);
+            int active = frames;
+            // 最后一层的历史位置只供后续查询读取 K/V；词表投影只使用最后一行。
+            if (layer == _layers - 1 && _layers > 1 && frames > 1 && _math.Simd && _math.Optimized
+                && (_math.FloatBackend is null || _math.FloatBackend is Rk3568EncoderBackend)
+                && (Dp.IsSupported || System.Runtime.Intrinsics.X86.Avx2.IsSupported)
+                && _gateUpWeights[layer].All(w => w.Quantized is not null && w.Rows % 4 == 0)
+                && _model[p + "ffn_down.weight"].Quantized is not null && _model[p + "ffn_down.weight"].Rows % 4 == 0
+                && _model[p + "attn_output.weight"].Quantized is not null && _model[p + "attn_output.weight"].Rows % 4 == 0)
+            {
+                if (logitRows == 0)
+                {
+                    TensorWorkspace.Release(q);
+                    TensorWorkspace.Release(x);
+                    _position += frames;
+                    return [];
+                }
+                // 保留最后一组所用的批处理内核，避免改变块尾的浮点归约顺序。
+                int tail = (frames - 1) % 4 + 1;
+                active = Dp.IsSupported && !_gateUpWeights[layer][0].QuantizedInterleaved ? frames
+                    : System.Runtime.Intrinsics.X86.Avx2.IsSupported && tail == 4 && frames >= 8 ? 8 : tail;
+                active = Math.Max(active, logitRows);
+            }
+            finalFrames = active;
+            var attn = TensorWorkspace.Allocate(active * qWidth, clear: true);
             long attentionStart = StartMeasure();
-            if (frames != 1 || _heads != _kvHeads * 2
-                || !_math.TryDecoderAttentionPair(q, kc, vc, _position + 1, _kvHeads, _headSize, attn))
+            if ((frames != 1 && !AdvSimd.Arm64.IsSupported) || _heads != _kvHeads * 2
+                || !_math.TryDecoderAttentionPair(q, kc, vc, _position + frames, _kvHeads, _headSize, attn, active))
             {
                 _math.For(
-                    frames * _heads,
+                    active * _heads,
                     index =>
                     {
-                        int t = index / _heads, head = index % _heads, kh = head / (_heads / _kvHeads), end = _position + t + 1;
+                        int t = index / _heads + frames - active, head = index % _heads, kh = head / (_heads / _kvHeads), end = _position + t + 1;
                         Span<float> scores = stackalloc float[end];
                         int qo = t * qWidth + head * _headSize;
                         for (int s = 0; s < end; ++s)
@@ -219,13 +268,23 @@ public sealed class QwenDecoder
                         }
 
                         TensorMath.Softmax(scores);
-                        TensorMath.AttentionValues(scores, vc, kh * _headSize, kvWidth, attn.AsSpan(qo, _headSize), _math.Simd);
+                        TensorMath.AttentionValues(scores, vc, kh * _headSize, kvWidth, attn.AsSpan(qo - (frames - active) * qWidth, _headSize), _math.Simd);
                     });
             }
             EndMeasure($"DecAttention {frames}", attentionStart);
             TensorWorkspace.Release(q);
-            var a = Linear(attn, frames, p + "attn_output.weight");
-            TensorMath.Add(a, x);
+            var a = Linear(attn, active, p + "attn_output.weight");
+            if (active < frames)
+            {
+                for (int i = 0; i < a.Length; i++)
+                {
+                    a[i] += x[(frames - active) * _width + i];
+                }
+            }
+            else
+            {
+                TensorMath.Add(a, x);
+            }
             TensorWorkspace.Release(attn);
             if (!ReferenceEquals(x, embeddings))
             {
@@ -233,15 +292,15 @@ public sealed class QwenDecoder
             }
 
             h = Norm(a, _width, p + "ffn_norm.weight");
-            var gateUp = _math.LinearMany(h, frames, _gateUpWeights[layer]);
+            var gateUp = _math.LinearMany(h, active, _gateUpWeights[layer]);
             var gate = gateUp[0];
             var up = gateUp[1];
             TensorWorkspace.Release(h);
             long activationStart = StartMeasure();
-            TensorMath.SiluMultiply(gate, up);
+            _math.DecoderSilu(gate, up);
             EndMeasure($"DecSwiGLU {frames}", activationStart);
             TensorWorkspace.Release(up);
-            x = Linear(gate, frames, p + "ffn_down.weight");
+            x = Linear(gate, active, p + "ffn_down.weight");
             TensorMath.Add(x, a);
             TensorWorkspace.Release(gate);
             TensorWorkspace.Release(a);
@@ -252,22 +311,94 @@ public sealed class QwenDecoder
         }
 
         _position += frames;
-        if (!outputLogits)
+        if (logitRows == 0)
         {
             TensorWorkspace.Release(x);
             return [];
         }
 
-        // 贪心识别只需要最后一个 token 位置的词表分数。
-        var last = TensorWorkspace.Copy(x.AsSpan((frames - 1) * _width, _width));
+        var last = TensorWorkspace.Copy(x.AsSpan((finalFrames - logitRows) * _width, logitRows * _width));
         TensorWorkspace.Release(x);
         var lastInput = last;
         last = Norm(last, _width, "output_norm.weight");
         TensorWorkspace.Release(lastInput);
-        var logits = Linear(last, 1, _model.Tensors.ContainsKey("output.weight") ? "output.weight" : "token_embd.weight");
+        var logits = Linear(last, logitRows, _model.Tensors.ContainsKey("output.weight") ? "output.weight" : "token_embd.weight");
         TensorWorkspace.Release(last);
-        Trace?.Invoke("logits", logits);
+        if (emit)
+        {
+            Trace?.Invoke("logits", logits);
+        }
         return logits;
+    }
+
+    /// <summary>在真实输入后追加候选，只提交被原始贪心算法逐一验证的前缀。</summary>
+    /// <param name="input">已确认的提示词、音频或上一步纠正的 token 嵌入。</param>
+    /// <param name="proposal">下一段的候选 token。</param>
+    /// <param name="tokens">存放本轮已通过核验的输出。</param>
+    /// <param name="maxTokens">本次识别的 token 上限。</param>
+    /// <param name="observe">是否把实际贪心步骤的词表分数交给观察者。</param>
+    /// <param name="predictions">批次内每个位置的贪心候选，首个错误后的内容只可用于下次推测。</param>
+    /// <returns>遇到结束标记或达到上限时返回真。</returns>
+    internal bool Verify(float[] input, ReadOnlySpan<int> proposal, List<int> tokens, int maxTokens, bool observe, Span<int> predictions)
+    {
+        int prefix = input.Length / _width;
+        if (!CanVerifyDraft || prefix <= 0 || input.Length != prefix * _width || _position + prefix > _capacity)
+        {
+            throw new InvalidOperationException("Invalid speculative decode context");
+        }
+        int count = Math.Min(proposal.Length, Math.Min(_capacity - _position - prefix, maxTokens - tokens.Count));
+        predictions[(count + 1)..].Fill(-1);
+        int start = _position + prefix;
+        var combined = input;
+        if (count != 0)
+        {
+            combined = TensorWorkspace.Allocate((prefix + count) * _width);
+            input.CopyTo(combined, 0);
+            for (int i = 0; i < count; ++i)
+            {
+                _model["token_embd.weight"].CopyRow(proposal[i], combined.AsSpan((prefix + i) * _width, _width));
+            }
+            TensorWorkspace.Release(input);
+        }
+        var batch = Forward(combined, prefix + count, count + 1, false);
+        TensorWorkspace.Release(combined);
+        int vocab = _model["output.weight"].Rows;
+        try
+        {
+            for (int i = 0; i <= count; ++i)
+            {
+                predictions[i] = GreedyRow(batch.AsSpan(i * vocab, vocab));
+            }
+            for (int i = 0; i <= count; ++i)
+            {
+                // 只让后续的因果注意力看到已验证的键值。错误后缀会被下次写入覆盖。
+                _position = start + i;
+                var row = batch.AsSpan(i * vocab, vocab);
+                if (observe)
+                {
+                    Trace?.Invoke("logits", row.ToArray());
+                }
+                if (tokens.Count == maxTokens)
+                {
+                    return true;
+                }
+                int token = predictions[i];
+                if (Tokenizer.IsEnd(token))
+                {
+                    return true;
+                }
+                tokens.Add(token);
+                if (i == count || proposal[i] != token)
+                {
+                    return false;
+                }
+            }
+            throw new InvalidOperationException("Missing verification logits");
+        }
+        finally
+        {
+            TensorWorkspace.Release(batch);
+        }
     }
 
     /// <summary>
@@ -275,7 +406,11 @@ public sealed class QwenDecoder
     /// </summary>
     /// <param name="logits">模型的词表输出分数。</param>
     /// <returns>计算得到的整数结果。</returns>
-    public static int Greedy(float[] logits)
+    public static int Greedy(float[] logits) => GreedyRow(logits);
+
+    /// <summary>从一行完整词表中选择最大值，平分时保留较小的编号。</summary>
+    /// <param name="logits">该时间位置的连续词表分数。</param>
+    private static int GreedyRow(Span<float> logits)
     {
         int best = 0, i = 1;
         // 首项为 NaN 时，旧算法的所有比较均为 false，必须仍返回零。
@@ -354,7 +489,7 @@ public sealed class QwenDecoder
     private float[] Norm(float[] x, int width, string name)
     {
         long start = StartMeasure();
-        var result = TensorMath.Norm(x, width, _model[name].Values!, null, _epsilon, true);
+        var result = _math.NormalizeRows(x, width, _model[name].Values!, null, _epsilon, true);
         EndMeasure($"DecNorm {x.Length / width}x{width}", start);
         return result;
     }

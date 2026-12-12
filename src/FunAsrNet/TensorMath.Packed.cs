@@ -94,7 +94,8 @@ public sealed partial class TensorMath
     /// <param name="stride">输入或输出的行步长，单位为元素。</param>
     /// <param name="bias">可选偏置；为空时不叠加偏置。</param>
     /// <param name="row">第一个输出通道的编号。</param>
-    private static void Float16x4(
+    /// <param name="timeCount">以通道为主序写回的有效时间点数，零表示使用常规矩阵输出布局。</param>
+    internal static void Float16x4(
         float[] weights,
         int wo,
         float[] input,
@@ -104,7 +105,8 @@ public sealed partial class TensorMath
         int n,
         int stride,
         float[]? bias,
-        int row)
+        int row,
+        int timeCount = 0)
     {
         ref float w = ref MemoryMarshal.GetArrayDataReference(weights);
         ref float x = ref MemoryMarshal.GetArrayDataReference(input);
@@ -279,10 +281,44 @@ public sealed partial class TensorMath
         a31 += b3;
         a32 += b3;
         a33 += b3;
+        if (timeCount != 0)
+        {
+            StoreTimeSamples(a00, a01, a02, a03, output, yo, timeCount);
+            StoreTimeSamples(a10, a11, a12, a13, output, yo + stride, timeCount);
+            StoreTimeSamples(a20, a21, a22, a23, output, yo + 2 * stride, timeCount);
+            StoreTimeSamples(a30, a31, a32, a33, output, yo + 3 * stride, timeCount);
+            return;
+        }
         StoreTransposed(a00, a10, a20, a30, output, yo + 0 * stride, stride);
         StoreTransposed(a01, a11, a21, a31, output, yo + 4 * stride, stride);
         StoreTransposed(a02, a12, a22, a32, output, yo + 8 * stride, stride);
         StoreTransposed(a03, a13, a23, a33, output, yo + 12 * stride, stride);
+    }
+
+    /// <summary>将最多十六个连续时间点写到一个输出通道，在最后一块截断。</summary>
+    /// <param name="a">前四个时间点。</param>
+    /// <param name="b">第二组时间点。</param>
+    /// <param name="c">第三组时间点。</param>
+    /// <param name="d">第四组时间点。</param>
+    /// <param name="output">目标张量。</param>
+    /// <param name="offset">当前通道的写入位置。</param>
+    /// <param name="count">有效时间点数。</param>
+    private static void StoreTimeSamples(Vector128<float> a, Vector128<float> b, Vector128<float> c, Vector128<float> d, float[] output, int offset, int count)
+    {
+        if (count == 16)
+        {
+            a.StoreUnsafe(ref output[offset]);
+            b.StoreUnsafe(ref output[offset + 4]);
+            c.StoreUnsafe(ref output[offset + 8]);
+            d.StoreUnsafe(ref output[offset + 12]);
+            return;
+        }
+        Span<float> tail = stackalloc float[16];
+        a.StoreUnsafe(ref tail[0]);
+        b.StoreUnsafe(ref tail[4]);
+        c.StoreUnsafe(ref tail[8]);
+        d.StoreUnsafe(ref tail[12]);
+        tail[..count].CopyTo(output.AsSpan(offset));
     }
 
     /// <summary>

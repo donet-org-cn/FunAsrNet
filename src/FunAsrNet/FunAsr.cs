@@ -54,6 +54,8 @@ public sealed class FunAsr
     private readonly TensorMath _math;
     private readonly int[] _prefix, _suffix;
     private bool _prefixCached;
+    /// <summary>允许在已加载可选候选层的 RK3568 后端核验普通话草稿。关闭后使用逐词贪心路径。</summary>
+    public bool UseDraft { get; set; } = true;
     /// <summary>
     /// 是否缓存固定提示词前缀；应在开始识别前完成配置。
     /// </summary>
@@ -102,12 +104,21 @@ public sealed class FunAsr
     /// <param name="decoderModel">已加载并将在发布前完成布局准备的解码器模型。</param>
     /// <param name="threads">算子使用的最大计算线程数。</param>
     /// <param name="simd">是否启用当前硬件支持的向量化路径。</param>
-    public FunAsr(Gguf encoderModel, Gguf decoderModel, int threads = 4, bool simd = true)
+    public FunAsr(Gguf encoderModel, Gguf decoderModel, int threads = 4, bool simd = true) : this(encoderModel, decoderModel, threads, simd, null)
     {
-        var math = _math = new TensorMath(threads, simd);
+    }
+
+    /// <summary>在选择编码器的 CPU 权重布局前配置计算后端。</summary>
+    /// <param name="encoderModel">共享的编码器模型。</param>
+    /// <param name="decoderModel">共享的解码器模型。</param>
+    /// <param name="threads">CPU 计算线程数。</param>
+    /// <param name="simd">是否允许使用 SIMD。</param>
+    /// <param name="floatBackend">初始化前即可使用的浮点投影后端，生命周期由调用方管理。</param>
+    public FunAsr(Gguf encoderModel, Gguf decoderModel, int threads, bool simd, IFloatComputeBackend? floatBackend)
+    {
+        var math = _math = new TensorMath(threads, simd) { FloatBackend = floatBackend };
         _encoder = new FunEncoder(encoderModel, math);
         _decoder = new QwenDecoder(decoderModel, math);
-        _encoder.Trace = EmitTrace;
         _decoder.Trace = EmitTrace;
         _prefix = _decoder.Tokenizer.Encode("<|im_start|>system\nYou are a helpful assistant.<|im_end|>\n<|im_start|>user\n语音转写：");
         _suffix = _decoder.Tokenizer.Encode("<|im_end|>\n<|im_start|>assistant\n");
@@ -126,11 +137,15 @@ public sealed class FunAsr
         var watch = Stopwatch.StartNew();
         var fbank = _fbank.Compute(pcm16k, out int frames);
         EmitTrace("fbank", fbank);
-        var audio = _encoder.Encode(fbank, frames);
-        double encoderTime = watch.Elapsed.TotalSeconds;
         int ol = 1 + (frames - 1) / 2;
         ol = 1 + (ol - 1) / 2;
         int audioTokens = (ol - 1) / 2 + 1;
+        string draft = string.Empty;
+        bool speculate = UseDraft && _decoder.CanVerifyDraft && _math.FloatBackend is Rk3568EncoderBackend { DraftEnabled: true }
+            && _math.Optimized && CachePrompt && frames is >= 16 and <= 160 && maxTokens > 1;
+        var audio = _encoder.Encode(fbank, frames, audioTokens, Trace is null ? null : EmitTrace,
+            speculate ? value => draft = value : null);
+        double encoderTime = watch.Elapsed.TotalSeconds;
         if (CachePrompt && !_prefixCached)
         {
             _decoder.CachePrefix(_prefix);
@@ -161,20 +176,34 @@ public sealed class FunAsr
             _decoder.Reset();
         }
 
-        var logits = _decoder.Decode(embeddings, count);
         List<int> tokens = [];
-        double prefillTime = watch.Elapsed.TotalSeconds - encoderTime;
-        for (int i = 0; i < maxTokens; ++i)
+        double prefillTime;
+        if (draft.Length > 1)
         {
-            int token = QwenDecoder.Greedy(logits);
-            if (_decoder.Tokenizer.IsEnd(token))
+            var window = new DraftWindow(_decoder.Tokenizer, draft);
+            bool done = VerifyDraft(embeddings, window, tokens, maxTokens);
+            prefillTime = watch.Elapsed.TotalSeconds - encoderTime;
+            while (!done)
             {
-                break;
+                done = VerifyDraft(_decoder.Embed([tokens[^1]]), window, tokens, maxTokens);
             }
+        }
+        else
+        {
+            var logits = _decoder.Decode(embeddings, count);
+            prefillTime = watch.Elapsed.TotalSeconds - encoderTime;
+            for (int i = 0; i < maxTokens; ++i)
+            {
+                int token = QwenDecoder.Greedy(logits);
+                if (_decoder.Tokenizer.IsEnd(token))
+                {
+                    break;
+                }
 
-            tokens.Add(token);
-            TensorWorkspace.Release(logits);
-            logits = _decoder.Decode(_decoder.Embed([token]), 1);
+                tokens.Add(token);
+                TensorWorkspace.Release(logits);
+                logits = _decoder.Decode(_decoder.Embed([token]), 1);
+            }
         }
 
         string text = _decoder.Tokenizer.Decode(tokens);
@@ -187,6 +216,27 @@ public sealed class FunAsr
             GenerationSeconds = decoderTime - prefillTime
 
         };
+    }
+
+    /// <summary>限制推测窗口，记录核验的实际工作量，始终使用原始完整词表。</summary>
+    /// <param name="input">已确认部分的嵌入。</param>
+    /// <param name="window">当前请求的未核验候选窗口。</param>
+    /// <param name="tokens">到目前为止原始贪心算法选出的 token。</param>
+    /// <param name="maxTokens">输出长度限制。</param>
+    private bool VerifyDraft(float[] input, DraftWindow window, List<int> tokens, int maxTokens)
+    {
+        int before = tokens.Count;
+        var proposal = window.Next(maxTokens - before);
+        Span<int> predictions = stackalloc int[proposal.Length + 1];
+        long start = LinearMeasured is null ? 0 : Stopwatch.GetTimestamp();
+        bool done = _decoder.Verify(input, proposal, tokens, maxTokens, Trace is not null, predictions);
+        if (!done)
+        {
+            int end = predictions.IndexOf(-1);
+            window.Advance(end < 0 ? predictions : predictions[..end], tokens.Count - before);
+        }
+        LinearMeasured?.Invoke($"Draft {proposal.Length}/{tokens.Count - before}", Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+        return done;
     }
 
     // 观察者可能跨请求保存数据，因此跟踪输出必须使用独立快照。

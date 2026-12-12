@@ -28,8 +28,13 @@ if (!typeof(IAttentionComputeBackend).IsAssignableFrom(typeof(VulkanFloatBackend
 {
     throw new InvalidOperationException("The GPU package does not expose the attention backend.");
 }
+if (!typeof(IFloatComputeBackend).IsAssignableFrom(typeof(Rk3568EncoderBackend))
+    || typeof(FunAsr).GetProperty(nameof(FunAsr.UseDraft)) is not { CanRead: true, CanWrite: true })
+{
+    throw new InvalidOperationException("Missing optional RK3568 backend or draft control.");
+}
 if (typeof(FunAsr).Assembly.GetName().Version != typeof(VulkanFloatBackend).Assembly.GetName().Version)
 {
     throw new InvalidOperationException("Core and Vulkan package assembly versions differ.");
 }
-Console.WriteLine($"PASS: actual NuGet packages, G.711, resampling, GPU API and dependency loading; runtime {Environment.Version}.");
+Console.WriteLine($"PASS: installed NuGet packages, G.711, resampling, Vulkan and RK3568 APIs, dependency loading on {Environment.Version}.");

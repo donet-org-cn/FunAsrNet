@@ -1,0 +1,2383 @@
+{
+  "protocol": "POST /asr/wav on same host; one warmup and five formal full-body responses per WAV per build; alternating case order, one request at a time. Wall time includes HTTP and queue; models already resident.",
+  "runtimes": {
+    "local": "Windows x64, Core i7-12700, CPU only, four threads",
+    "rk3568": "Linux arm64, four Cortex-A55, four threads, RKNN encoder fp16, NPU 600 MHz, co-hosted services active"
+  },
+  "waves": {
+    "welcome-2s": {
+      "seconds": 2,
+      "sha256": "8614010721b1fb991e899cc1330ec969a8112043bc6199e3944eaa3d7b105085"
+    },
+    "market-3s": {
+      "seconds": 3,
+      "sha256": "9f541346a0c293a82c7fd5faf20436e586bed0fe30dbfaec0643a3ac6447d28e"
+    },
+    "asr_example": {
+      "seconds": 4.5226875,
+      "sha256": "2ffa478de2cd570dd54e8762008cd6bbde9871fd79757f1cdbbec7d6b7b49274"
+    },
+    "market-5.9s": {
+      "seconds": 5.9,
+      "sha256": "cfafd2c6caa7989e682c8486e6853366b9c6a9a3f066a32824ffdd7f316be8b8"
+    },
+    "sample": {
+      "seconds": 6,
+      "sha256": "ea03e1f473ad1618a03da3327a545369cb8f6f06cb0f4115535e5a866167d47e"
+    },
+    "hotword": {
+      "seconds": 7.9249375,
+      "sha256": "51792bc95be33075c1a8abb9afb76ad9f72943e84cd723cc8825b2678799b004"
+    }
+  },
+  "hashes": {
+    "beforeCore": "2c3f564999d0390fbd2ce3e202ba9fb451788cd99785edbb7d6d0b5e248d84bb",
+    "afterCore": "6d9734834488d80e771bf2e342ecf14ac833708e8b6486dd4feb56bc8d782933",
+    "afterServer": "5e7f4f57b0090ac39d40cb5d4c7d74c88884ce76f8cbd358e04fcb3d4ffc1897"
+  },
+  "measurements": {
+    "local": {
+      "before": {
+        "health": {
+          "status": "ready",
+          "product": "FunAsrNet",
+          "version": "1.0.2",
+          "runtime": "10.0.15",
+          "engine": "pure-csharp",
+          "npuRuns": 0,
+          "npuWeightBytes": 0,
+          "neon": false,
+          "sdot": false,
+          "threads": 4,
+          "asrBusy": false,
+          "ttsBusy": false,
+          "activeSessions": 0,
+          "maxSessions": 4,
+          "asrWorkers": 1,
+          "asrQueued": 0,
+          "ttsWorkers": 1,
+          "ttsQueued": 0
+        },
+        "cases": {
+          "welcome-2s": {
+            "text": "欢迎大家。",
+            "measurements": [
+              {
+                "iteration": 0,
+                "wall": 0.2761490999982925,
+                "request": 0.2376845,
+                "encoder": 0.1012668,
+                "decoder": 0.13268780000000002,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 1,
+                "wall": 0.2275958999998693,
+                "request": 0.2125453,
+                "encoder": 0.0822042,
+                "decoder": 0.1302999,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 2,
+                "wall": 0.22968769999715732,
+                "request": 0.2128792,
+                "encoder": 0.0836468,
+                "decoder": 0.1291477,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 3,
+                "wall": 0.2532896999982768,
+                "request": 0.2372973,
+                "encoder": 0.0890708,
+                "decoder": 0.1481632,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 4,
+                "wall": 0.22556249999979627,
+                "request": 0.2244047,
+                "encoder": 0.0905218,
+                "decoder": 0.1337973,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 5,
+                "wall": 0.23595410000052652,
+                "request": 0.2349764,
+                "encoder": 0.093829,
+                "decoder": 0.1410881,
+                "npuRuns": 0
+              }
+            ],
+            "summary": {
+              "median": 0.22968769999715732,
+              "maximum": 0.2532896999982768,
+              "under3": 5,
+              "count": 5,
+              "medianEncoder": 0.0890708,
+              "medianDecoder": 0.1337973
+            }
+          },
+          "market-3s": {
+            "text": "发展研究中心市场经济研究",
+            "measurements": [
+              {
+                "iteration": 0,
+                "wall": 0.3060077999980422,
+                "request": 0.3042798,
+                "encoder": 0.0963675,
+                "decoder": 0.2077966,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 1,
+                "wall": 0.33857460000217543,
+                "request": 0.3235074,
+                "encoder": 0.1139727,
+                "decoder": 0.2094376,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 2,
+                "wall": 0.3279322999987926,
+                "request": 0.3270685,
+                "encoder": 0.0946353,
+                "decoder": 0.23238889999999998,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 3,
+                "wall": 0.313466999999946,
+                "request": 0.3125278,
+                "encoder": 0.0951907,
+                "decoder": 0.21729159999999997,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 4,
+                "wall": 0.33474349999960396,
+                "request": 0.3162718,
+                "encoder": 0.0989185,
+                "decoder": 0.21727979999999997,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 5,
+                "wall": 0.3543463999994856,
+                "request": 0.3392917,
+                "encoder": 0.1031626,
+                "decoder": 0.2360664,
+                "npuRuns": 0
+              }
+            ],
+            "summary": {
+              "median": 0.33474349999960396,
+              "maximum": 0.3543463999994856,
+              "under3": 5,
+              "count": 5,
+              "medianEncoder": 0.0989185,
+              "medianDecoder": 0.21729159999999997
+            }
+          },
+          "asr_example": {
+            "text": "欢迎大家来到魔搭社区进行体验。",
+            "measurements": [
+              {
+                "iteration": 0,
+                "wall": 0.5256815000029746,
+                "request": 0.5101156,
+                "encoder": 0.1267515,
+                "decoder": 0.38331139999999997,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 1,
+                "wall": 0.505557399999816,
+                "request": 0.5045132,
+                "encoder": 0.1203828,
+                "decoder": 0.3840751,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 2,
+                "wall": 0.5246578000005684,
+                "request": 0.5084104,
+                "encoder": 0.1235175,
+                "decoder": 0.3848421,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 3,
+                "wall": 0.5401305000013963,
+                "request": 0.5390237,
+                "encoder": 0.1347146,
+                "decoder": 0.40425539999999993,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 4,
+                "wall": 0.5387330999983533,
+                "request": 0.5234923,
+                "encoder": 0.1207798,
+                "decoder": 0.4026474,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 5,
+                "wall": 0.5685147000003781,
+                "request": 0.5671266,
+                "encoder": 0.1281362,
+                "decoder": 0.4389225,
+                "npuRuns": 0
+              }
+            ],
+            "summary": {
+              "median": 0.5387330999983533,
+              "maximum": 0.5685147000003781,
+              "under3": 5,
+              "count": 5,
+              "medianEncoder": 0.1235175,
+              "medianDecoder": 0.4026474
+            }
+          },
+          "market-5.9s": {
+            "text": "国务院发展研究中心市场经济研究所副所长等。",
+            "measurements": [
+              {
+                "iteration": 0,
+                "wall": 0.6661681999976281,
+                "request": 0.6649551,
+                "encoder": 0.201482,
+                "decoder": 0.46340529999999996,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 1,
+                "wall": 0.6619006000000809,
+                "request": 0.6456167,
+                "encoder": 0.1831117,
+                "decoder": 0.4624395,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 2,
+                "wall": 0.6409162999989348,
+                "request": 0.6396758,
+                "encoder": 0.171364,
+                "decoder": 0.4682638,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 3,
+                "wall": 0.6560453000020061,
+                "request": 0.6549008,
+                "encoder": 0.1664382,
+                "decoder": 0.488409,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 4,
+                "wall": 0.6597903000001679,
+                "request": 0.6588215,
+                "encoder": 0.1719209,
+                "decoder": 0.48684560000000004,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 5,
+                "wall": 0.759193800000503,
+                "request": 0.7575077,
+                "encoder": 0.1824065,
+                "decoder": 0.5750196,
+                "npuRuns": 0
+              }
+            ],
+            "summary": {
+              "median": 0.6597903000001679,
+              "maximum": 0.759193800000503,
+              "under3": 5,
+              "count": 5,
+              "medianEncoder": 0.1719209,
+              "medianDecoder": 0.48684560000000004
+            }
+          },
+          "sample": {
+            "text": "我想问我在滨海新区有房",
+            "measurements": [
+              {
+                "iteration": 0,
+                "wall": 0.5404699999999139,
+                "request": 0.5208497,
+                "encoder": 0.1658135,
+                "decoder": 0.3549859,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 1,
+                "wall": 0.5319002999967779,
+                "request": 0.512234,
+                "encoder": 0.1661171,
+                "decoder": 0.3460636,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 2,
+                "wall": 0.5319001999996544,
+                "request": 0.5308797,
+                "encoder": 0.1653835,
+                "decoder": 0.3654457,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 3,
+                "wall": 0.5442369999982475,
+                "request": 0.5294385,
+                "encoder": 0.1597842,
+                "decoder": 0.36960299999999996,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 4,
+                "wall": 0.533783000002586,
+                "request": 0.5187442,
+                "encoder": 0.1628346,
+                "decoder": 0.35585059999999996,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 5,
+                "wall": 0.5944386000010127,
+                "request": 0.593093,
+                "encoder": 0.1651882,
+                "decoder": 0.42782849999999994,
+                "npuRuns": 0
+              }
+            ],
+            "summary": {
+              "median": 0.533783000002586,
+              "maximum": 0.5944386000010127,
+              "under3": 5,
+              "count": 5,
+              "medianEncoder": 0.1651882,
+              "medianDecoder": 0.3654457
+            }
+          },
+          "hotword": {
+            "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+            "measurements": [
+              {
+                "iteration": 0,
+                "wall": 0.8076182000004337,
+                "request": 0.7902712,
+                "encoder": 0.2335954,
+                "decoder": 0.556619,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 1,
+                "wall": 0.7929712000004656,
+                "request": 0.7767041,
+                "encoder": 0.222751,
+                "decoder": 0.5539002,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 2,
+                "wall": 0.8124691000011808,
+                "request": 0.8114887,
+                "encoder": 0.2152095,
+                "decoder": 0.596228,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 3,
+                "wall": 0.8081147999982932,
+                "request": 0.8070326,
+                "encoder": 0.2118549,
+                "decoder": 0.5951112999999999,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 4,
+                "wall": 0.8197551000012027,
+                "request": 0.8185555,
+                "encoder": 0.2286631,
+                "decoder": 0.5898342,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 5,
+                "wall": 0.7919618000014452,
+                "request": 0.7908656,
+                "encoder": 0.2097443,
+                "decoder": 0.5810573,
+                "npuRuns": 0
+              }
+            ],
+            "summary": {
+              "median": 0.8081147999982932,
+              "maximum": 0.8197551000012027,
+              "under3": 5,
+              "count": 5,
+              "medianEncoder": 0.2152095,
+              "medianDecoder": 0.5898342
+            }
+          }
+        }
+      },
+      "after": {
+        "health": {
+          "status": "ready",
+          "product": "FunAsrNet",
+          "version": "1.0.2",
+          "runtime": "10.0.15",
+          "engine": "pure-csharp",
+          "npuRuns": 0,
+          "npuWeightBytes": 0,
+          "neon": false,
+          "sdot": false,
+          "threads": 4,
+          "asrBusy": false,
+          "ttsBusy": false,
+          "activeSessions": 0,
+          "maxSessions": 4,
+          "asrWorkers": 1,
+          "asrQueued": 0,
+          "ttsWorkers": 1,
+          "ttsQueued": 0
+        },
+        "cases": {
+          "welcome-2s": {
+            "text": "欢迎大家。",
+            "measurements": [
+              {
+                "iteration": 0,
+                "wall": 0.27223800000138,
+                "request": 0.2348816,
+                "encoder": 0.0905839,
+                "decoder": 0.1403802,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 1,
+                "wall": 0.21443339999677846,
+                "request": 0.2134082,
+                "encoder": 0.0829597,
+                "decoder": 0.1303974,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 2,
+                "wall": 0.21052190000045812,
+                "request": 0.2095766,
+                "encoder": 0.0813776,
+                "decoder": 0.1281543,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 3,
+                "wall": 0.2478867000027094,
+                "request": 0.2315369,
+                "encoder": 0.0918361,
+                "decoder": 0.1396493,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 4,
+                "wall": 0.21360090000234777,
+                "request": 0.2126788,
+                "encoder": 0.08645,
+                "decoder": 0.1261741,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 5,
+                "wall": 0.24161559999993187,
+                "request": 0.2238311,
+                "encoder": 0.095811,
+                "decoder": 0.12796829999999998,
+                "npuRuns": 0
+              }
+            ],
+            "summary": {
+              "median": 0.21443339999677846,
+              "maximum": 0.2478867000027094,
+              "under3": 5,
+              "count": 5,
+              "medianEncoder": 0.08645,
+              "medianDecoder": 0.1281543
+            }
+          },
+          "market-3s": {
+            "text": "发展研究中心市场经济研究",
+            "measurements": [
+              {
+                "iteration": 0,
+                "wall": 0.33200380000198493,
+                "request": 0.3152955,
+                "encoder": 0.1046208,
+                "decoder": 0.21050749999999996,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 1,
+                "wall": 0.3002559000015026,
+                "request": 0.2992355,
+                "encoder": 0.0943084,
+                "decoder": 0.20488889999999998,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 2,
+                "wall": 0.33084149999922374,
+                "request": 0.3143156,
+                "encoder": 0.1008553,
+                "decoder": 0.21339630000000004,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 3,
+                "wall": 0.325711899997259,
+                "request": 0.3018722,
+                "encoder": 0.096488,
+                "decoder": 0.20531729999999998,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 4,
+                "wall": 0.30916489999799524,
+                "request": 0.3075679,
+                "encoder": 0.1029322,
+                "decoder": 0.2045775,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 5,
+                "wall": 0.35584620000008726,
+                "request": 0.3546437,
+                "encoder": 0.1102009,
+                "decoder": 0.2443828,
+                "npuRuns": 0
+              }
+            ],
+            "summary": {
+              "median": 0.325711899997259,
+              "maximum": 0.35584620000008726,
+              "under3": 5,
+              "count": 5,
+              "medianEncoder": 0.1008553,
+              "medianDecoder": 0.20531729999999998
+            }
+          },
+          "asr_example": {
+            "text": "欢迎大家来到魔搭社区进行体验。",
+            "measurements": [
+              {
+                "iteration": 0,
+                "wall": 0.5059308000018063,
+                "request": 0.5048786,
+                "encoder": 0.1187959,
+                "decoder": 0.386009,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 1,
+                "wall": 0.5300730000017211,
+                "request": 0.5291219,
+                "encoder": 0.1375249,
+                "decoder": 0.39154740000000005,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 2,
+                "wall": 0.5330318999986048,
+                "request": 0.5174599,
+                "encoder": 0.134437,
+                "decoder": 0.3829804,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 3,
+                "wall": 0.5045519000013883,
+                "request": 0.5035438,
+                "encoder": 0.1203072,
+                "decoder": 0.38319509999999996,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 4,
+                "wall": 0.5270877999973891,
+                "request": 0.5103971,
+                "encoder": 0.1231587,
+                "decoder": 0.3871944,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 5,
+                "wall": 0.5572413000008964,
+                "request": 0.5560742,
+                "encoder": 0.1327508,
+                "decoder": 0.42326860000000005,
+                "npuRuns": 0
+              }
+            ],
+            "summary": {
+              "median": 0.5300730000017211,
+              "maximum": 0.5572413000008964,
+              "under3": 5,
+              "count": 5,
+              "medianEncoder": 0.1327508,
+              "medianDecoder": 0.3871944
+            }
+          },
+          "market-5.9s": {
+            "text": "国务院发展研究中心市场经济研究所副所长等。",
+            "measurements": [
+              {
+                "iteration": 0,
+                "wall": 0.6320091000015964,
+                "request": 0.6308635,
+                "encoder": 0.1644946,
+                "decoder": 0.46632060000000003,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 1,
+                "wall": 0.6190506999992067,
+                "request": 0.6176454,
+                "encoder": 0.1597165,
+                "decoder": 0.45788059999999997,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 2,
+                "wall": 0.6635071999990032,
+                "request": 0.6499326,
+                "encoder": 0.1736007,
+                "decoder": 0.47628410000000004,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 3,
+                "wall": 0.6393257999989146,
+                "request": 0.6383435,
+                "encoder": 0.1576903,
+                "decoder": 0.48060549999999996,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 4,
+                "wall": 0.6552497000011499,
+                "request": 0.6518755,
+                "encoder": 0.1688162,
+                "decoder": 0.4829848,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 5,
+                "wall": 0.6598064999998314,
+                "request": 0.6484715,
+                "encoder": 0.1537151,
+                "decoder": 0.49470480000000006,
+                "npuRuns": 0
+              }
+            ],
+            "summary": {
+              "median": 0.6552497000011499,
+              "maximum": 0.6635071999990032,
+              "under3": 5,
+              "count": 5,
+              "medianEncoder": 0.1597165,
+              "medianDecoder": 0.48060549999999996
+            }
+          },
+          "sample": {
+            "text": "我想问我在滨海新区有房",
+            "measurements": [
+              {
+                "iteration": 0,
+                "wall": 0.5362839999979769,
+                "request": 0.5346911,
+                "encoder": 0.1798141,
+                "decoder": 0.3548245,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 1,
+                "wall": 0.5356643000013719,
+                "request": 0.5203175,
+                "encoder": 0.1756768,
+                "decoder": 0.3445952,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 2,
+                "wall": 0.5125903000007384,
+                "request": 0.5116473,
+                "encoder": 0.1716162,
+                "decoder": 0.33999080000000004,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 3,
+                "wall": 0.5239901000022655,
+                "request": 0.5045972,
+                "encoder": 0.1648118,
+                "decoder": 0.33972299999999994,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 4,
+                "wall": 0.510144500000024,
+                "request": 0.5086496,
+                "encoder": 0.1630472,
+                "decoder": 0.3455474,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 5,
+                "wall": 0.5218922999993083,
+                "request": 0.5205795,
+                "encoder": 0.1755303,
+                "decoder": 0.34500529999999996,
+                "npuRuns": 0
+              }
+            ],
+            "summary": {
+              "median": 0.5218922999993083,
+              "maximum": 0.5356643000013719,
+              "under3": 5,
+              "count": 5,
+              "medianEncoder": 0.1716162,
+              "medianDecoder": 0.3445952
+            }
+          },
+          "hotword": {
+            "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+            "measurements": [
+              {
+                "iteration": 0,
+                "wall": 0.7636897999982466,
+                "request": 0.7486283,
+                "encoder": 0.1985381,
+                "decoder": 0.5500320999999999,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 1,
+                "wall": 0.7638635000002978,
+                "request": 0.7577952,
+                "encoder": 0.2002075,
+                "decoder": 0.5575223,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 2,
+                "wall": 0.7695180000009714,
+                "request": 0.7683593,
+                "encoder": 0.2019221,
+                "decoder": 0.5663939,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 3,
+                "wall": 0.7596864000006462,
+                "request": 0.7482165,
+                "encoder": 0.2058172,
+                "decoder": 0.5423490999999999,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 4,
+                "wall": 0.821778199999244,
+                "request": 0.8059262,
+                "encoder": 0.2172575,
+                "decoder": 0.5886176,
+                "npuRuns": 0
+              },
+              {
+                "iteration": 5,
+                "wall": 0.7770402999994985,
+                "request": 0.7619059,
+                "encoder": 0.2093407,
+                "decoder": 0.5524861999999999,
+                "npuRuns": 0
+              }
+            ],
+            "summary": {
+              "median": 0.7695180000009714,
+              "maximum": 0.821778199999244,
+              "under3": 5,
+              "count": 5,
+              "medianEncoder": 0.2058172,
+              "medianDecoder": 0.5575223
+            }
+          }
+        }
+      }
+    },
+    "rk3568": {
+      "before": {
+        "health": {
+          "status": "ready",
+          "product": "FunAsrNet",
+          "version": "1.0.2",
+          "runtime": "10.0.15",
+          "engine": "rk3568-npu-encoder-fp16",
+          "npuRuns": 27636,
+          "npuWeightBytes": 465715200,
+          "neon": true,
+          "sdot": true,
+          "threads": 4,
+          "asrBusy": false,
+          "ttsBusy": false,
+          "activeSessions": 0,
+          "maxSessions": 4,
+          "asrWorkers": 1,
+          "asrQueued": 0,
+          "ttsWorkers": 1,
+          "ttsQueued": 0
+        },
+        "cases": {
+          "welcome-2s": {
+            "text": "欢迎大家。",
+            "measurements": [
+              {
+                "iteration": 0,
+                "wall": 2.1023616870006663,
+                "request": 2.0934779,
+                "encoder": 1.2497167,
+                "decoder": 0.8432787999999998,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 1,
+                "wall": 1.4969197509999503,
+                "request": 1.490596,
+                "encoder": 0.6543611,
+                "decoder": 0.8357562999999999,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 2,
+                "wall": 1.71302630900027,
+                "request": 1.7068265,
+                "encoder": 0.8486667,
+                "decoder": 0.8578077999999999,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 3,
+                "wall": 1.4490198450002936,
+                "request": 1.4434343,
+                "encoder": 0.6474599,
+                "decoder": 0.7955996,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 4,
+                "wall": 1.5317766449988994,
+                "request": 1.5260739,
+                "encoder": 0.6590054,
+                "decoder": 0.8666569000000001,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 5,
+                "wall": 1.7230636909989698,
+                "request": 1.7176549,
+                "encoder": 0.8586007,
+                "decoder": 0.8586275000000001,
+                "npuRuns": 294
+              }
+            ],
+            "summary": {
+              "median": 1.5317766449988994,
+              "maximum": 1.7230636909989698,
+              "under3": 5,
+              "count": 5,
+              "medianEncoder": 0.6590054,
+              "medianDecoder": 0.8578077999999999
+            }
+          },
+          "market-3s": {
+            "text": "发展研究中心市场经济研究",
+            "measurements": [
+              {
+                "iteration": 0,
+                "wall": 2.76085134999812,
+                "request": 2.7540332,
+                "encoder": 1.2391716,
+                "decoder": 1.5144194000000002,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 1,
+                "wall": 2.703276766998897,
+                "request": 2.6976434,
+                "encoder": 0.9753577,
+                "decoder": 1.721924,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 2,
+                "wall": 3.2453005200004554,
+                "request": 3.238368,
+                "encoder": 1.2988372,
+                "decoder": 1.9391079000000002,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 3,
+                "wall": 3.0631911269992997,
+                "request": 3.0565118,
+                "encoder": 1.5051547,
+                "decoder": 1.5509902,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 4,
+                "wall": 2.7860378740006126,
+                "request": 2.7793396,
+                "encoder": 1.4792001,
+                "decoder": 1.2995527,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 5,
+                "wall": 2.4573253769995063,
+                "request": 2.4519096,
+                "encoder": 1.2180572,
+                "decoder": 1.2333463,
+                "npuRuns": 294
+              }
+            ],
+            "summary": {
+              "median": 2.7860378740006126,
+              "maximum": 3.2453005200004554,
+              "under3": 3,
+              "count": 5,
+              "medianEncoder": 1.2988372,
+              "medianDecoder": 1.5509902
+            }
+          },
+          "asr_example": {
+            "text": "欢迎大家来到魔搭社区进行体验。",
+            "measurements": [
+              {
+                "iteration": 0,
+                "wall": 3.8592083180010377,
+                "request": 3.8515484,
+                "encoder": 1.4519193,
+                "decoder": 2.3992418000000004,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 1,
+                "wall": 4.1726504319995,
+                "request": 4.1667595,
+                "encoder": 1.6817972,
+                "decoder": 2.4845635999999995,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 2,
+                "wall": 4.06052624899894,
+                "request": 4.0537837,
+                "encoder": 1.6523678,
+                "decoder": 2.4008742,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 3,
+                "wall": 3.8019679349999933,
+                "request": 3.7948465,
+                "encoder": 1.6622905,
+                "decoder": 2.1320762,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 4,
+                "wall": 4.549860635001096,
+                "request": 4.5420112,
+                "encoder": 1.6666269,
+                "decoder": 2.8749911,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 5,
+                "wall": 4.115097916997911,
+                "request": 4.1084122,
+                "encoder": 1.359109,
+                "decoder": 2.7488627999999995,
+                "npuRuns": 294
+              }
+            ],
+            "summary": {
+              "median": 4.115097916997911,
+              "maximum": 4.549860635001096,
+              "under3": 0,
+              "count": 5,
+              "medianEncoder": 1.6622905,
+              "medianDecoder": 2.4845635999999995
+            }
+          },
+          "market-5.9s": {
+            "text": "国务院发展研究中心市场经济研究所副所长等。",
+            "measurements": [
+              {
+                "iteration": 0,
+                "wall": 5.613218316000712,
+                "request": 5.6047829,
+                "encoder": 1.9958372,
+                "decoder": 3.6085461000000003,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 1,
+                "wall": 5.354741572999046,
+                "request": 5.3477805,
+                "encoder": 2.0068668,
+                "decoder": 3.3405176,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 2,
+                "wall": 4.817918007000117,
+                "request": 4.808733,
+                "encoder": 2.1585803,
+                "decoder": 2.6497219,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 3,
+                "wall": 5.36488827300127,
+                "request": 5.3574223,
+                "encoder": 2.1217768,
+                "decoder": 3.2352133,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 4,
+                "wall": 4.771235677002551,
+                "request": 4.7648399,
+                "encoder": 2.0120876,
+                "decoder": 2.7522646,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 5,
+                "wall": 5.502303489000042,
+                "request": 5.493843,
+                "encoder": 2.0145679,
+                "decoder": 3.4789128000000002,
+                "npuRuns": 294
+              }
+            ],
+            "summary": {
+              "median": 5.354741572999046,
+              "maximum": 5.502303489000042,
+              "under3": 0,
+              "count": 5,
+              "medianEncoder": 2.0145679,
+              "medianDecoder": 3.2352133
+            }
+          },
+          "sample": {
+            "text": "我想问我在滨海新区有房",
+            "measurements": [
+              {
+                "iteration": 0,
+                "wall": 4.818644220998976,
+                "request": 4.8119766,
+                "encoder": 2.0762813,
+                "decoder": 2.7352759,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 1,
+                "wall": 5.044559488000232,
+                "request": 5.0370058,
+                "encoder": 2.046049,
+                "decoder": 2.9905919,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 2,
+                "wall": 4.343968704000872,
+                "request": 4.3366938,
+                "encoder": 2.2746335,
+                "decoder": 2.0615726,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 3,
+                "wall": 4.555773626998416,
+                "request": 4.5483587,
+                "encoder": 2.118374,
+                "decoder": 2.4294988,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 4,
+                "wall": 4.329493702000036,
+                "request": 4.3206957,
+                "encoder": 2.2498255,
+                "decoder": 2.0704298000000003,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 5,
+                "wall": 4.388105746998917,
+                "request": 4.3806489,
+                "encoder": 2.295956,
+                "decoder": 2.0842527,
+                "npuRuns": 294
+              }
+            ],
+            "summary": {
+              "median": 4.388105746998917,
+              "maximum": 5.044559488000232,
+              "under3": 0,
+              "count": 5,
+              "medianEncoder": 2.2498255,
+              "medianDecoder": 2.0842527
+            }
+          },
+          "hotword": {
+            "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+            "measurements": [
+              {
+                "iteration": 0,
+                "wall": 6.686008822001895,
+                "request": 6.6777393,
+                "encoder": 2.7948777,
+                "decoder": 3.8823903,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 1,
+                "wall": 6.549459609999758,
+                "request": 6.5425618,
+                "encoder": 2.7471929,
+                "decoder": 3.7949408,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 2,
+                "wall": 6.316622959999222,
+                "request": 6.308233,
+                "encoder": 2.8764077,
+                "decoder": 3.4314021,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 3,
+                "wall": 6.33597554300286,
+                "request": 6.3272,
+                "encoder": 3.1614802,
+                "decoder": 3.1651874999999996,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 4,
+                "wall": 6.309113453000464,
+                "request": 6.3017604,
+                "encoder": 3.1423572,
+                "decoder": 3.1589738999999994,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 5,
+                "wall": 6.586142527001357,
+                "request": 6.5782452,
+                "encoder": 3.0494078,
+                "decoder": 3.5284189,
+                "npuRuns": 294
+              }
+            ],
+            "summary": {
+              "median": 6.33597554300286,
+              "maximum": 6.586142527001357,
+              "under3": 0,
+              "count": 5,
+              "medianEncoder": 3.0494078,
+              "medianDecoder": 3.4314021
+            }
+          }
+        }
+      },
+      "after": {
+        "health": {
+          "status": "ready",
+          "product": "FunAsrNet",
+          "version": "1.0.2",
+          "runtime": "10.0.15",
+          "engine": "rk3568-npu-encoder-fp16",
+          "npuRuns": 294,
+          "npuWeightBytes": 465715200,
+          "neon": true,
+          "sdot": true,
+          "threads": 4,
+          "asrBusy": false,
+          "ttsBusy": false,
+          "activeSessions": 0,
+          "maxSessions": 4,
+          "asrWorkers": 1,
+          "asrQueued": 0,
+          "ttsWorkers": 1,
+          "ttsQueued": 0
+        },
+        "cases": {
+          "welcome-2s": {
+            "text": "欢迎大家。",
+            "measurements": [
+              {
+                "iteration": 0,
+                "wall": 1.9842518359982932,
+                "request": 1.7049394,
+                "encoder": 0.8201352,
+                "decoder": 0.8416436,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 1,
+                "wall": 1.6419043360001524,
+                "request": 1.6359224,
+                "encoder": 0.6079859,
+                "decoder": 1.0275523999999998,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 2,
+                "wall": 1.4821056249966205,
+                "request": 1.4765391,
+                "encoder": 0.6037424,
+                "decoder": 0.8722574000000001,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 3,
+                "wall": 1.775822789000813,
+                "request": 1.7704829,
+                "encoder": 0.6308189,
+                "decoder": 1.1392702000000001,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 4,
+                "wall": 1.4116422570004943,
+                "request": 1.4056047,
+                "encoder": 0.6039322,
+                "decoder": 0.8012994,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 5,
+                "wall": 1.4218768460013962,
+                "request": 1.4154222,
+                "encoder": 0.6091638,
+                "decoder": 0.8058742,
+                "npuRuns": 294
+              }
+            ],
+            "summary": {
+              "median": 1.4821056249966205,
+              "maximum": 1.775822789000813,
+              "under3": 5,
+              "count": 5,
+              "medianEncoder": 0.6079859,
+              "medianDecoder": 0.8722574000000001
+            }
+          },
+          "market-3s": {
+            "text": "发展研究中心市场经济研究",
+            "measurements": [
+              {
+                "iteration": 0,
+                "wall": 2.9695420280004328,
+                "request": 2.957102,
+                "encoder": 1.1549887,
+                "decoder": 1.8009198,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 1,
+                "wall": 2.196858612998767,
+                "request": 2.1888817,
+                "encoder": 0.9305038,
+                "decoder": 1.2579022000000002,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 2,
+                "wall": 2.4131341360007355,
+                "request": 2.4066768,
+                "encoder": 1.154386,
+                "decoder": 1.2517658,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 3,
+                "wall": 2.348618444000749,
+                "request": 2.3423283,
+                "encoder": 1.1159851,
+                "decoder": 1.2259541,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 4,
+                "wall": 2.3668314319984347,
+                "request": 2.3610435,
+                "encoder": 1.1293616,
+                "decoder": 1.231282,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 5,
+                "wall": 2.189741565998702,
+                "request": 2.1839326,
+                "encoder": 0.9639651,
+                "decoder": 1.2195134,
+                "npuRuns": 294
+              }
+            ],
+            "summary": {
+              "median": 2.348618444000749,
+              "maximum": 2.4131341360007355,
+              "under3": 5,
+              "count": 5,
+              "medianEncoder": 1.1159851,
+              "medianDecoder": 1.231282
+            }
+          },
+          "asr_example": {
+            "text": "欢迎大家来到魔搭社区进行体验。",
+            "measurements": [
+              {
+                "iteration": 0,
+                "wall": 3.779032788999757,
+                "request": 3.7706959,
+                "encoder": 1.634069,
+                "decoder": 2.1361253,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 1,
+                "wall": 4.160664874998474,
+                "request": 4.153756,
+                "encoder": 1.6055089,
+                "decoder": 2.5478204,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 2,
+                "wall": 3.7706644930003677,
+                "request": 3.7638015,
+                "encoder": 1.6289714,
+                "decoder": 2.1343062,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 3,
+                "wall": 4.134026392002852,
+                "request": 4.1273839,
+                "encoder": 1.6711805,
+                "decoder": 2.4558162999999995,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 4,
+                "wall": 4.106419218998781,
+                "request": 4.1000339,
+                "encoder": 1.6501721,
+                "decoder": 2.4493855,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 5,
+                "wall": 4.057617755999672,
+                "request": 4.0511604,
+                "encoder": 1.604239,
+                "decoder": 2.4464428000000007,
+                "npuRuns": 294
+              }
+            ],
+            "summary": {
+              "median": 4.106419218998781,
+              "maximum": 4.160664874998474,
+              "under3": 0,
+              "count": 5,
+              "medianEncoder": 1.6289714,
+              "medianDecoder": 2.4493855
+            }
+          },
+          "market-5.9s": {
+            "text": "国务院发展研究中心市场经济研究所副所长等。",
+            "measurements": [
+              {
+                "iteration": 0,
+                "wall": 4.686085231001925,
+                "request": 4.6781001,
+                "encoder": 1.9812231,
+                "decoder": 2.6964786,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 1,
+                "wall": 4.701828175999253,
+                "request": 4.694147,
+                "encoder": 2.0716446,
+                "decoder": 2.6221104000000004,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 2,
+                "wall": 4.808178289000352,
+                "request": 4.8007112,
+                "encoder": 1.9357916,
+                "decoder": 2.8644241,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 3,
+                "wall": 4.6657101010023325,
+                "request": 4.6580884,
+                "encoder": 1.9541789,
+                "decoder": 2.7033096000000003,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 4,
+                "wall": 4.9478951880009845,
+                "request": 4.9409464,
+                "encoder": 1.9655394,
+                "decoder": 2.9748645,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 5,
+                "wall": 4.890273081000487,
+                "request": 4.8831254,
+                "encoder": 2.0009544,
+                "decoder": 2.8816596999999997,
+                "npuRuns": 294
+              }
+            ],
+            "summary": {
+              "median": 4.808178289000352,
+              "maximum": 4.9478951880009845,
+              "under3": 0,
+              "count": 5,
+              "medianEncoder": 1.9655394,
+              "medianDecoder": 2.8644241
+            }
+          },
+          "sample": {
+            "text": "我想问我在滨海新区有房",
+            "measurements": [
+              {
+                "iteration": 0,
+                "wall": 4.401336430997617,
+                "request": 4.3930503,
+                "encoder": 1.9653087,
+                "decoder": 2.4272807999999997,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 1,
+                "wall": 3.9632466949988157,
+                "request": 3.9556942,
+                "encoder": 1.9197703,
+                "decoder": 2.0353991000000002,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 2,
+                "wall": 4.2880318320021615,
+                "request": 4.2799922,
+                "encoder": 1.9896236,
+                "decoder": 2.2899509,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 3,
+                "wall": 4.540114637999068,
+                "request": 4.5339146,
+                "encoder": 1.9002408,
+                "decoder": 2.6332243,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 4,
+                "wall": 4.374779557998409,
+                "request": 4.36522,
+                "encoder": 1.889927,
+                "decoder": 2.4748827,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 5,
+                "wall": 4.099699874997896,
+                "request": 4.0909066,
+                "encoder": 1.9742982,
+                "decoder": 2.1160379000000002,
+                "npuRuns": 294
+              }
+            ],
+            "summary": {
+              "median": 4.2880318320021615,
+              "maximum": 4.540114637999068,
+              "under3": 0,
+              "count": 5,
+              "medianEncoder": 1.9197703,
+              "medianDecoder": 2.2899509
+            }
+          },
+          "hotword": {
+            "text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+            "measurements": [
+              {
+                "iteration": 0,
+                "wall": 6.042118453999137,
+                "request": 6.0329095,
+                "encoder": 2.4787654,
+                "decoder": 3.5536439000000004,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 1,
+                "wall": 6.142689820000669,
+                "request": 6.132969,
+                "encoder": 2.5150429,
+                "decoder": 3.6175360999999997,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 2,
+                "wall": 6.151963627999066,
+                "request": 6.1434378,
+                "encoder": 2.5033949,
+                "decoder": 3.6396493999999997,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 3,
+                "wall": 5.9800261670025066,
+                "request": 5.9722884,
+                "encoder": 2.4431862,
+                "decoder": 3.5286576999999997,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 4,
+                "wall": 5.909541831999377,
+                "request": 5.8989997,
+                "encoder": 2.5812241,
+                "decoder": 3.317285,
+                "npuRuns": 294
+              },
+              {
+                "iteration": 5,
+                "wall": 6.229835081998317,
+                "request": 6.2191833,
+                "encoder": 2.5626736,
+                "decoder": 3.6560129999999997,
+                "npuRuns": 294
+              }
+            ],
+            "summary": {
+              "median": 6.142689820000669,
+              "maximum": 6.229835081998317,
+              "under3": 0,
+              "count": 5,
+              "medianEncoder": 2.5150429,
+              "medianDecoder": 3.6175360999999997
+            }
+          }
+        }
+      }
+    }
+  },
+  "boardPrecision": {
+    "stepLogits": 4558080,
+    "referenceTraces": 48,
+    "probe": [
+      {
+        "name": "asr_example",
+        "steps": 9,
+        "Text": "欢迎大家来到魔搭社区进行体验。",
+        "npuRuns": 294,
+        "sameSha256": {
+          "fbank": "037E9C9E5E11A5E8A18DBA587DD2750EC25EE06249E9035F4147224A57689680",
+          "encoder0": "7747E83990ED0F8B902424F898665AA528D91744FD1184E7C270B73EC7C14ADB",
+          "after_norm": "13587C1CCCE9242BE6F3830F04923EA2DBA75374561D305B5EE0CAB3D3EFC9B1",
+          "tp_norm": "3A36146927AAFDF7BEF4B44C190EAE4B9B0086D59CFDC05B137382B3A4443169",
+          "adaptor": "F655AE1DF214F7B6A8A42A6C2855F7DD29D8030C70E22CE598AA86E258106373",
+          "qwen_layer0": "D5E5C7618E8E10D478371E657F2B7C461F00E02B23AAFFF7C7243BBCB6E4FF53",
+          "logits-0": "6FA3B2A064E93FE5DA64B5131EE0D1B4A84DB6911E9DE5171316F09B9F24C8F6",
+          "logits-1": "3D48558FF4DA546140BB5CA76D5861CDCDDB95192FE207FD504D6BD53D4966FF",
+          "logits-2": "3B4EDBBDF13080718AEA3B9F35686D8DA3F1638233E5282BA5053046033E54FE",
+          "logits-3": "B1BDD55F03D3A9340D4A2AC6CCF4C48DAA042A559FF9D34F39CE9C4A3AFD3393",
+          "logits-4": "F74C13F0D5261760797A3E5FECC22ECC12D0DCD556FEEF77DC124D8B6BCAD57D",
+          "logits-5": "ADCB8C680DD68D163A80C489E2D77E57D2BC4473FEA2BAC2D0F6E5451E7465B8",
+          "logits-6": "AC5EE93CD26FDFF4E8FA72488A8E27149B8E4869DC15B5F576E8414EEDC9EFE3",
+          "logits-7": "C7B8547465B89C56DA24DDC854C3C2854F6637C42870F0E9037372702F004D77",
+          "logits-8": "3FCFC0062AB924CDD978D143B8BB7866AB67767B6664B3729830FF5DA3D85408"
+        }
+      },
+      {
+        "name": "sample",
+        "steps": 8,
+        "Text": "我想问我在滨海新区有房",
+        "npuRuns": 294,
+        "sameSha256": {
+          "fbank": "29A2FEA4AD9905FBB872F2ACB1655943F8B8AE16191C2473710902DD4E92E962",
+          "encoder0": "8B9C181EEF5C41AE5A61EC7C5FD46AAA8A39F175BD892DC2E72C79542C90BBB5",
+          "after_norm": "2D7BDAA8BDAF05472B18376C82C5A2EB01A410B498065C6D01038045CD47C831",
+          "tp_norm": "E0BBEA33BF701AFF69B6C79A5385295EF389CD74F1A488B35ED856160E6121A3",
+          "adaptor": "A4C23ACC529CAF882F27A7D7EA96D22D0DAE5DD89B320CD1924B2158B1A08A4A",
+          "qwen_layer0": "D5E5C7618E8E10D478371E657F2B7C461F00E02B23AAFFF7C7243BBCB6E4FF53",
+          "logits-0": "0D4C2F35B242445838FD2CA0D3B9597F7DB0517E1F6802A86E35B9A6E55236EC",
+          "logits-1": "4711972E348C83C6EBD8EFAD5D49E67AA04C63B5F4FB21C1DA2F083283E3571D",
+          "logits-2": "2DC05C4EEAD9049A0B0B052401B8C7BC5BA68E52C4547E65FC3F5587574414A5",
+          "logits-3": "90A48CC20ECAE3E18C51325615B3331A0EB72AEAEB2B6D1DFF59082FB901CBA4",
+          "logits-4": "0CE21DF052374D76C66FAAACCF7403E54D7BB1338E168C4C1D1A5BFBC9F6AF98",
+          "logits-5": "485E374FEAD9D6F08173F7E6AC6E0CBA94754278234EB136ABC0B93AD1CBD0D7",
+          "logits-6": "348C9010D7C00B0220E09C7F4C38E0EB1B459FF1DD006130631D1FA68571558A",
+          "logits-7": "336012704B3421D724271D63F1086272E2C79CE20639EFD0C3CE988914588804"
+        }
+      },
+      {
+        "name": "hotword",
+        "steps": 13,
+        "Text": "国务院发展研究中心市场经济研究所副所长邓郁松认为",
+        "npuRuns": 294,
+        "sameSha256": {
+          "fbank": "F021FFC0974F14790E0D69F9B01FD3559B50AE3E72B9BE60978278CC426A1EB6",
+          "encoder0": "5A45E5350C7B7AF7E12FB6447DCAF0FD9A5D4A004CAFC4C578FE1B05AF401EE9",
+          "after_norm": "76B7367375DEEC6A72D48470F3F584A47DBBF61F2AD526F1D0A26EE82F078C57",
+          "tp_norm": "1CC058F7487390A7993F94BBADABF52ECEE45696CE36BA1899B188BC0C8B927B",
+          "adaptor": "19ED4A207D330817F22E1670395E68B595D868E6E672ECB09FC06785BE4DB198",
+          "qwen_layer0": "D5E5C7618E8E10D478371E657F2B7C461F00E02B23AAFFF7C7243BBCB6E4FF53",
+          "logits-0": "E6E25A724BD9BC97D88AC1CD4B3434B63A4A25B135FE5ABEBECB3ED8F6238459",
+          "logits-1": "C462816963A8EB3A4A9D155EC78C158B990707F1E60D7E4DDE096355D0D635A8",
+          "logits-2": "8237B4B664209111A78614C9FF7BEE8E5165C6BB2E952434D6052DD55B19775D",
+          "logits-3": "BAA2A27CB7D8D5D102CD2DE83E581C307751CD52CE1421CAD2296622330A3A5C",
+          "logits-4": "35EDFC1F17A748258A618F02EED7301C196134C7B5EF305A7ADD836BD2A79596",
+          "logits-5": "F08D9989FC6F47B4DE53A27EF3BF259254B534FC69FB4FDAEE91A584B24117E8",
+          "logits-6": "7FA0CEC1F6CDDB89EA90836DAFE640171F5FF2B84BCE0EDA043A5206B94ED0E5",
+          "logits-7": "F8725B428E6DB7A604CE5CD81AA1F4DF5C925561C49C70286FD798B851A1C1B2",
+          "logits-8": "11CA554DCE7633C832A423BE0884CBC26A43FC0308FF715389CBF9FEA8EAE2B3",
+          "logits-9": "6ED2B429B03A9E51C3B94EDC5B6E26149768BA8CD8D637EBD0F43FA3F09F7FEE",
+          "logits-10": "53F95A88328BFEEDC1753BFD979677DB5C331F400E93775C9CC2EC6EBDD82B15",
+          "logits-11": "80DB46F3A39FFD4220F7D321ABEBF41B53B52DD0BFE47603E06D2604E4D35008",
+          "logits-12": "CBC587E18F1F1E28600C550B8770306A5BC14DFCA02A18B3C86B84D7E898E03F"
+        }
+      }
+    ],
+    "noTraceAdaptorPrefix": [
+      {
+        "name": "asr_example",
+        "f": 75,
+        "need": 10,
+        "prefixRows": 16,
+        "equal": true,
+        "hash": "D7A46DC28044928340DF72DBB0AABD89E7EB9B67BEEA410E9F43A879B17CC6B5"
+      },
+      {
+        "name": "sample",
+        "f": 100,
+        "need": 13,
+        "prefixRows": 16,
+        "equal": true,
+        "hash": "7C3C6FB1EEAD36D0E26CB88210940274F113A6282DE7ADCA468904373741B1C9"
+      },
+      {
+        "name": "hotword",
+        "f": 132,
+        "need": 17,
+        "prefixRows": 32,
+        "equal": true,
+        "hash": "A93DF5EBAE0988DBD87590CA93756C2BF5134A3A976BBC5C8AB7FC6103450FDF"
+      }
+    ]
+  },
+  "models": {
+    "encoder": "f92f91d01a24fbed6c863495b2ee8c6a6788144a02858b75743f0946668de8a2",
+    "decoder": "819f385dc0e035dccc3d9e7edaf6b7b044b8ba7ace63cbcbf84c7e397eecbf27"
+  },
+  "localAlternatives": {
+    "net10FourPhysicalPCores": {
+      "runtime": "10.0.15",
+      "formalWallSeconds": {
+        "welcome-2s": [
+          0.23417980000158423,
+          0.22870250000050873,
+          0.20904970000265166,
+          0.20769840000139084,
+          0.2350308999994013
+        ],
+        "market-3s": [
+          0.33934210000006715,
+          0.3188193999994837,
+          0.3151410999998916,
+          0.344728899999609,
+          0.32891810000000987
+        ],
+        "asr_example": [
+          0.5742645000027551,
+          0.5252485000019078,
+          0.5123131000000285,
+          0.49517759999798727,
+          0.5123665000028268
+        ],
+        "market-5.9s": [
+          0.687228500002675,
+          0.6845681000013428,
+          0.6400292999969679,
+          0.6539611000007426,
+          0.6459601999995357
+        ],
+        "sample": [
+          0.5789301000004343,
+          0.5387313999999606,
+          0.5282122999997227,
+          0.5150586999989173,
+          0.5400274000021454
+        ],
+        "hotword": [
+          0.7722229999999399,
+          0.8245840999989014,
+          0.8064354000016465,
+          0.8249878999995417,
+          0.8034993000001123
+        ]
+      },
+      "median": {
+        "welcome-2s": 0.22870250000050873,
+        "market-3s": 0.32891810000000987,
+        "asr_example": 0.5123665000028268,
+        "market-5.9s": 0.6539611000007426,
+        "sample": 0.5387313999999606,
+        "hotword": 0.8064354000016465
+      }
+    },
+    "net11DefaultAffinity": {
+      "runtime": "11.0.0",
+      "formalWallSeconds": {
+        "welcome-2s": [
+          0.21953470000153175,
+          0.2442812999979651,
+          0.21908589999657124,
+          0.27102060000106576,
+          0.21573279999938677
+        ],
+        "market-3s": [
+          0.30744309999863617,
+          0.325309500000003,
+          0.3306360999995377,
+          0.3593034000004991,
+          0.3024922000004153
+        ],
+        "asr_example": [
+          0.5427816000010353,
+          0.5226956000005885,
+          0.5955280999987735,
+          0.529671899999812,
+          0.4909172000006947
+        ],
+        "market-5.9s": [
+          0.6466118000025745,
+          0.6521976000003633,
+          0.740083799999411,
+          0.6686854999970819,
+          0.6255109000012453
+        ],
+        "sample": [
+          0.5448995999977342,
+          0.5307619999985036,
+          0.5329769000018132,
+          0.5409021999985271,
+          0.5271639999991748
+        ],
+        "hotword": [
+          0.794073600001866,
+          0.7810506999994686,
+          0.807113599999866,
+          0.7735848000011174,
+          0.8003203999978723
+        ]
+      },
+      "median": {
+        "welcome-2s": 0.21953470000153175,
+        "market-3s": 0.325309500000003,
+        "asr_example": 0.529671899999812,
+        "market-5.9s": 0.6521976000003633,
+        "sample": 0.5329769000018132,
+        "hotword": 0.794073600001866
+      }
+    }
+  },
+  "microbenchmarks": {
+    "npuSingleProjection": [
+      {
+        "configuration": "mode=0",
+        "rows": [
+          {
+            "m": 75,
+            "k": 512,
+            "n": 1536,
+            "ms": 3.530088,
+            "hash": "B570C84B0756C733105913BD920D71F3DF17BA3F205A23A08E09A9BF7C2EE9D7"
+          },
+          {
+            "m": 100,
+            "k": 512,
+            "n": 512,
+            "ms": 2.503228,
+            "hash": "C09E4DF213A3960B50C470CF6BB668C332C94D8953FA7CEA1FC9823F7C3BE736"
+          },
+          {
+            "m": 100,
+            "k": 512,
+            "n": 2048,
+            "ms": 5.506760000000001,
+            "hash": "878E7B1A845060993F59662839A42148F1B664897A74FBC065324A7996664F66"
+          },
+          {
+            "m": 100,
+            "k": 2048,
+            "n": 512,
+            "ms": 6.463456,
+            "hash": "F66DB2FA7B9AFCE32FF7DF20929A37649E502305CDCE0BD5D09B388B0B35D899"
+          },
+          {
+            "m": 132,
+            "k": 512,
+            "n": 1536,
+            "ms": 4.6454640000000005,
+            "hash": "E0B43AA7763141922B245E55BD8D66035127146BC3E40427E5F29B2350156198"
+          }
+        ]
+      },
+      {
+        "configuration": "mode=1",
+        "rows": [
+          {
+            "m": 75,
+            "k": 512,
+            "n": 1536,
+            "ms": 5.732464,
+            "hash": "B570C84B0756C733105913BD920D71F3DF17BA3F205A23A08E09A9BF7C2EE9D7"
+          },
+          {
+            "m": 100,
+            "k": 512,
+            "n": 512,
+            "ms": 3.36632,
+            "hash": "C09E4DF213A3960B50C470CF6BB668C332C94D8953FA7CEA1FC9823F7C3BE736"
+          },
+          {
+            "m": 100,
+            "k": 512,
+            "n": 2048,
+            "ms": 7.851459999999999,
+            "hash": "878E7B1A845060993F59662839A42148F1B664897A74FBC065324A7996664F66"
+          },
+          {
+            "m": 100,
+            "k": 2048,
+            "n": 512,
+            "ms": 11.855535999999999,
+            "hash": "F66DB2FA7B9AFCE32FF7DF20929A37649E502305CDCE0BD5D09B388B0B35D899"
+          },
+          {
+            "m": 132,
+            "k": 512,
+            "n": 1536,
+            "ms": 8.839728000000001,
+            "hash": "E0B43AA7763141922B245E55BD8D66035127146BC3E40427E5F29B2350156198"
+          }
+        ]
+      },
+      {
+        "configuration": "mode=1",
+        "rows": [
+          {
+            "m": 75,
+            "k": 512,
+            "n": 1536,
+            "ms": 5.70094,
+            "hash": "B570C84B0756C733105913BD920D71F3DF17BA3F205A23A08E09A9BF7C2EE9D7"
+          },
+          {
+            "m": 100,
+            "k": 512,
+            "n": 512,
+            "ms": 3.397624,
+            "hash": "C09E4DF213A3960B50C470CF6BB668C332C94D8953FA7CEA1FC9823F7C3BE736"
+          },
+          {
+            "m": 100,
+            "k": 512,
+            "n": 2048,
+            "ms": 8.742111999999999,
+            "hash": "878E7B1A845060993F59662839A42148F1B664897A74FBC065324A7996664F66"
+          },
+          {
+            "m": 100,
+            "k": 2048,
+            "n": 512,
+            "ms": 11.2823,
+            "hash": "F66DB2FA7B9AFCE32FF7DF20929A37649E502305CDCE0BD5D09B388B0B35D899"
+          },
+          {
+            "m": 132,
+            "k": 512,
+            "n": 1536,
+            "ms": 8.264288,
+            "hash": "E0B43AA7763141922B245E55BD8D66035127146BC3E40427E5F29B2350156198"
+          }
+        ]
+      },
+      {
+        "configuration": "mode=0",
+        "rows": [
+          {
+            "m": 75,
+            "k": 512,
+            "n": 1536,
+            "ms": 3.3848599999999998,
+            "hash": "B570C84B0756C733105913BD920D71F3DF17BA3F205A23A08E09A9BF7C2EE9D7"
+          },
+          {
+            "m": 100,
+            "k": 512,
+            "n": 512,
+            "ms": 2.3290319999999998,
+            "hash": "C09E4DF213A3960B50C470CF6BB668C332C94D8953FA7CEA1FC9823F7C3BE736"
+          },
+          {
+            "m": 100,
+            "k": 512,
+            "n": 2048,
+            "ms": 5.389696,
+            "hash": "878E7B1A845060993F59662839A42148F1B664897A74FBC065324A7996664F66"
+          },
+          {
+            "m": 100,
+            "k": 2048,
+            "n": 512,
+            "ms": 6.325556000000001,
+            "hash": "F66DB2FA7B9AFCE32FF7DF20929A37649E502305CDCE0BD5D09B388B0B35D899"
+          },
+          {
+            "m": 132,
+            "k": 512,
+            "n": 1536,
+            "ms": 4.40354,
+            "hash": "E0B43AA7763141922B245E55BD8D66035127146BC3E40427E5F29B2350156198"
+          }
+        ]
+      }
+    ],
+    "npuReluPair": [
+      {
+        "configuration": "native=0 fuse=0 mem=0",
+        "rows": [
+          {
+            "frames": 75,
+            "ms": 9.128756666666668,
+            "hash": "6459E5464E8ABAECBBF4197E18EEEF4BF2DF18F68539CB2A5E81D70F0E3E5B1D"
+          },
+          {
+            "frames": 100,
+            "ms": 13.19458,
+            "hash": "F94F031BF9D0745D0720126250227FFE44E1F5EAC5323091FF092229E8701FA5"
+          },
+          {
+            "frames": 132,
+            "ms": 17.904283333333336,
+            "hash": "01B53D0BE1C5D3CC1F15A82B91BC95ADB957037E4C830E80FE21B7A0113974A1"
+          }
+        ]
+      },
+      {
+        "configuration": "native=0 fuse=1 mem=0",
+        "rows": [
+          {
+            "frames": 75,
+            "ms": 8.027376666666667,
+            "hash": "6459E5464E8ABAECBBF4197E18EEEF4BF2DF18F68539CB2A5E81D70F0E3E5B1D"
+          },
+          {
+            "frames": 100,
+            "ms": 9.060446666666667,
+            "hash": "F94F031BF9D0745D0720126250227FFE44E1F5EAC5323091FF092229E8701FA5"
+          },
+          {
+            "frames": 132,
+            "ms": 14.012030000000001,
+            "hash": "01B53D0BE1C5D3CC1F15A82B91BC95ADB957037E4C830E80FE21B7A0113974A1"
+          }
+        ]
+      },
+      {
+        "configuration": "native=0 fuse=1 mem=1",
+        "rows": [
+          {
+            "frames": 75,
+            "ms": 9.397423333333334,
+            "hash": "6459E5464E8ABAECBBF4197E18EEEF4BF2DF18F68539CB2A5E81D70F0E3E5B1D"
+          },
+          {
+            "frames": 100,
+            "ms": 9.099676666666666,
+            "hash": "F94F031BF9D0745D0720126250227FFE44E1F5EAC5323091FF092229E8701FA5"
+          },
+          {
+            "frames": 132,
+            "ms": 10.986156666666666,
+            "hash": "01B53D0BE1C5D3CC1F15A82B91BC95ADB957037E4C830E80FE21B7A0113974A1"
+          }
+        ]
+      },
+      {
+        "configuration": "native=0 fuse=1 mem=2",
+        "rows": []
+      },
+      {
+        "configuration": "native=1 fuse=1 mem=0",
+        "rows": [
+          {
+            "frames": 75,
+            "ms": 9.91829,
+            "hash": "6459E5464E8ABAECBBF4197E18EEEF4BF2DF18F68539CB2A5E81D70F0E3E5B1D"
+          },
+          {
+            "frames": 100,
+            "ms": 12.024216666666666,
+            "hash": "F94F031BF9D0745D0720126250227FFE44E1F5EAC5323091FF092229E8701FA5"
+          },
+          {
+            "frames": 132,
+            "ms": 16.936773333333335,
+            "hash": "01B53D0BE1C5D3CC1F15A82B91BC95ADB957037E4C830E80FE21B7A0113974A1"
+          }
+        ]
+      },
+      {
+        "configuration": "native=1 fuse=1 mem=1",
+        "rows": [
+          {
+            "frames": 75,
+            "ms": 8.893123333333333,
+            "hash": "6459E5464E8ABAECBBF4197E18EEEF4BF2DF18F68539CB2A5E81D70F0E3E5B1D"
+          },
+          {
+            "frames": 100,
+            "ms": 12.825436666666667,
+            "hash": "F94F031BF9D0745D0720126250227FFE44E1F5EAC5323091FF092229E8701FA5"
+          },
+          {
+            "frames": 132,
+            "ms": 16.200653333333335,
+            "hash": "01B53D0BE1C5D3CC1F15A82B91BC95ADB957037E4C830E80FE21B7A0113974A1"
+          }
+        ]
+      },
+      {
+        "configuration": "native=0 fuse=1 mem=0",
+        "rows": [
+          {
+            "frames": 75,
+            "ms": 8.042016666666667,
+            "hash": "6459E5464E8ABAECBBF4197E18EEEF4BF2DF18F68539CB2A5E81D70F0E3E5B1D"
+          },
+          {
+            "frames": 100,
+            "ms": 11.525883333333333,
+            "hash": "F94F031BF9D0745D0720126250227FFE44E1F5EAC5323091FF092229E8701FA5"
+          },
+          {
+            "frames": 132,
+            "ms": 17.62346,
+            "hash": "01B53D0BE1C5D3CC1F15A82B91BC95ADB957037E4C830E80FE21B7A0113974A1"
+          }
+        ]
+      },
+      {
+        "configuration": "native=0 fuse=0 mem=0",
+        "rows": [
+          {
+            "frames": 75,
+            "ms": 9.37087,
+            "hash": "6459E5464E8ABAECBBF4197E18EEEF4BF2DF18F68539CB2A5E81D70F0E3E5B1D"
+          },
+          {
+            "frames": 100,
+            "ms": 10.552983333333334,
+            "hash": "F94F031BF9D0745D0720126250227FFE44E1F5EAC5323091FF092229E8701FA5"
+          },
+          {
+            "frames": 132,
+            "ms": 13.762096666666668,
+            "hash": "01B53D0BE1C5D3CC1F15A82B91BC95ADB957037E4C830E80FE21B7A0113974A1"
+          }
+        ]
+      }
+    ],
+    "cpuQ8LoadPairs": [
+      {
+        "configuration": "ldp=0",
+        "rows": [
+          {
+            "k": 1024,
+            "n": 4096,
+            "ms": 1.3687844444444446,
+            "hash": "C38B993EEE57D9F8BE042C2A32483663C7ACA91433E7A066B903C0D5B140B98F"
+          },
+          {
+            "k": 3072,
+            "n": 1024,
+            "ms": 1.5949911111111112,
+            "hash": "BBF67C7D0277E7B8B9582C42D72D4470F7430BB543BC34771E2F802346545FF5"
+          },
+          {
+            "k": 1024,
+            "n": 65536,
+            "ms": 17.352514285714285,
+            "hash": "78845ADDA604C4C26AEF251C2A18ABA4AF21D1EFAB467EAA285D25267A779849"
+          }
+        ]
+      },
+      {
+        "configuration": "ldp=1",
+        "rows": [
+          {
+            "k": 1024,
+            "n": 4096,
+            "ms": 6.503991111111111,
+            "hash": "C38B993EEE57D9F8BE042C2A32483663C7ACA91433E7A066B903C0D5B140B98F"
+          },
+          {
+            "k": 3072,
+            "n": 1024,
+            "ms": 1.0634688888888888,
+            "hash": "BBF67C7D0277E7B8B9582C42D72D4470F7430BB543BC34771E2F802346545FF5"
+          },
+          {
+            "k": 1024,
+            "n": 65536,
+            "ms": 17.381407142857142,
+            "hash": "78845ADDA604C4C26AEF251C2A18ABA4AF21D1EFAB467EAA285D25267A779849"
+          }
+        ]
+      },
+      {
+        "configuration": "ldp=1",
+        "rows": [
+          {
+            "k": 1024,
+            "n": 4096,
+            "ms": 1.3578822222222222,
+            "hash": "C38B993EEE57D9F8BE042C2A32483663C7ACA91433E7A066B903C0D5B140B98F"
+          },
+          {
+            "k": 3072,
+            "n": 1024,
+            "ms": 1.206,
+            "hash": "BBF67C7D0277E7B8B9582C42D72D4470F7430BB543BC34771E2F802346545FF5"
+          },
+          {
+            "k": 1024,
+            "n": 65536,
+            "ms": 17.239007142857144,
+            "hash": "78845ADDA604C4C26AEF251C2A18ABA4AF21D1EFAB467EAA285D25267A779849"
+          }
+        ]
+      },
+      {
+        "configuration": "ldp=0",
+        "rows": [
+          {
+            "k": 1024,
+            "n": 4096,
+            "ms": 1.3240666666666667,
+            "hash": "C38B993EEE57D9F8BE042C2A32483663C7ACA91433E7A066B903C0D5B140B98F"
+          },
+          {
+            "k": 3072,
+            "n": 1024,
+            "ms": 1.464288888888889,
+            "hash": "BBF67C7D0277E7B8B9582C42D72D4470F7430BB543BC34771E2F802346545FF5"
+          },
+          {
+            "k": 1024,
+            "n": 65536,
+            "ms": 21.532735714285714,
+            "hash": "78845ADDA604C4C26AEF251C2A18ABA4AF21D1EFAB467EAA285D25267A779849"
+          }
+        ]
+      }
+    ],
+    "cpuQ8Scheduling": [
+      {
+        "configuration": "dynamic=0",
+        "rows": [
+          {
+            "k": 1024,
+            "n": 4096,
+            "ms": 1.349568888888889,
+            "hash": "C38B993EEE57D9F8BE042C2A32483663C7ACA91433E7A066B903C0D5B140B98F"
+          },
+          {
+            "k": 3072,
+            "n": 1024,
+            "ms": 1.4479000000000002,
+            "hash": "BBF67C7D0277E7B8B9582C42D72D4470F7430BB543BC34771E2F802346545FF5"
+          },
+          {
+            "k": 1024,
+            "n": 65536,
+            "ms": 17.03147142857143,
+            "hash": "78845ADDA604C4C26AEF251C2A18ABA4AF21D1EFAB467EAA285D25267A779849"
+          }
+        ]
+      },
+      {
+        "configuration": "dynamic=1",
+        "rows": [
+          {
+            "k": 1024,
+            "n": 4096,
+            "ms": 1.5681133333333332,
+            "hash": "C38B993EEE57D9F8BE042C2A32483663C7ACA91433E7A066B903C0D5B140B98F"
+          },
+          {
+            "k": 3072,
+            "n": 1024,
+            "ms": 0.9877977777777777,
+            "hash": "BBF67C7D0277E7B8B9582C42D72D4470F7430BB543BC34771E2F802346545FF5"
+          },
+          {
+            "k": 1024,
+            "n": 65536,
+            "ms": 16.938942857142855,
+            "hash": "78845ADDA604C4C26AEF251C2A18ABA4AF21D1EFAB467EAA285D25267A779849"
+          }
+        ]
+      },
+      {
+        "configuration": "dynamic=1",
+        "rows": [
+          {
+            "k": 1024,
+            "n": 4096,
+            "ms": 2.472062222222222,
+            "hash": "C38B993EEE57D9F8BE042C2A32483663C7ACA91433E7A066B903C0D5B140B98F"
+          },
+          {
+            "k": 3072,
+            "n": 1024,
+            "ms": 1.0278733333333334,
+            "hash": "BBF67C7D0277E7B8B9582C42D72D4470F7430BB543BC34771E2F802346545FF5"
+          },
+          {
+            "k": 1024,
+            "n": 65536,
+            "ms": 16.74602857142857,
+            "hash": "78845ADDA604C4C26AEF251C2A18ABA4AF21D1EFAB467EAA285D25267A779849"
+          }
+        ]
+      },
+      {
+        "configuration": "dynamic=0",
+        "rows": [
+          {
+            "k": 1024,
+            "n": 4096,
+            "ms": 1.6197333333333335,
+            "hash": "C38B993EEE57D9F8BE042C2A32483663C7ACA91433E7A066B903C0D5B140B98F"
+          },
+          {
+            "k": 3072,
+            "n": 1024,
+            "ms": 1.5628177777777779,
+            "hash": "BBF67C7D0277E7B8B9582C42D72D4470F7430BB543BC34771E2F802346545FF5"
+          },
+          {
+            "k": 1024,
+            "n": 65536,
+            "ms": 17.342035714285714,
+            "hash": "78845ADDA604C4C26AEF251C2A18ABA4AF21D1EFAB467EAA285D25267A779849"
+          }
+        ]
+      }
+    ],
+    "maliOpenCLIntegerDot": [
+      {
+        "configuration": "OpenCL 2.1 Mali-G52",
+        "rows": [
+          {
+            "k": 1024,
+            "n": 4096,
+            "local": 32,
+            "ms": 10.528834998694947
+          },
+          {
+            "k": 1024,
+            "n": 4096,
+            "local": 64,
+            "ms": 9.288948000175878
+          },
+          {
+            "k": 1024,
+            "n": 4096,
+            "local": 128,
+            "ms": 4.196250498353038
+          },
+          {
+            "k": 3072,
+            "n": 1024,
+            "local": 32,
+            "ms": 5.178010500458186
+          },
+          {
+            "k": 3072,
+            "n": 1024,
+            "local": 64,
+            "ms": 4.234313501001452
+          },
+          {
+            "k": 3072,
+            "n": 1024,
+            "local": 128,
+            "ms": 3.201073999662185
+          },
+          {
+            "k": 1024,
+            "n": 65536,
+            "local": 32,
+            "ms": 100.72259700064023
+          },
+          {
+            "k": 1024,
+            "n": 65536,
+            "local": 64,
+            "ms": 89.01300000070478
+          },
+          {
+            "k": 1024,
+            "n": 65536,
+            "local": 128,
+            "ms": 102.5507394970191
+          }
+        ]
+      }
+    ]
+  }
+}

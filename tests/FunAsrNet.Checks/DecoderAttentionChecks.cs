@@ -10,7 +10,7 @@ internal static class DecoderAttentionChecks
     /// <param name="check">接收断言和说明的回调。</param>
     internal static void Run(Action<bool, string> check)
     {
-        if (!Vector256.IsHardwareAccelerated)
+        if (!(Vector256.IsHardwareAccelerated || System.Runtime.Intrinsics.Arm.AdvSimd.Arm64.IsSupported))
         {
             return;
         }
@@ -37,13 +37,29 @@ internal static class DecoderAttentionChecks
                         TensorMath.AttentionValues(scores, v, head / 2 * size, stride, expected.AsSpan(head * size, size), true);
                     }
                     var actual = new float[q.Length];
-                    check(new TensorMath(4).TryDecoderAttentionPair(q, k, v, frames, heads, size, actual), "Paired GQA uses supported AVX path");
+                    check(new TensorMath(4).TryDecoderAttentionPair(q, k, v, frames, heads, size, actual), "Paired GQA uses supported SIMD path");
                     for (int i = 0; i < actual.Length; i++)
                     {
                         check(BitConverter.SingleToInt32Bits(actual[i]) == BitConverter.SingleToInt32Bits(expected[i]), "Paired GQA exact independent-head result");
                     }
                     Array.Fill(actual, 123f);
                     check(!new TensorMath(1, false).TryDecoderAttentionPair(q, k, v, frames, heads, size, actual) && actual.All(value => value == 123f), "GQA fallback leaves output untouched");
+                    if (frames >= 4)
+                    {
+                        var math = new TensorMath(4);
+                        const int active = 3;
+                        var batch = Enumerable.Range(0, 4 * q.Length).Select(_ => random.NextSingle() - 0.5f).ToArray();
+                        var tail = new float[active * q.Length];
+                        check(math.TryDecoderAttentionPair(batch, k, v, frames, heads, size, tail, active), "批量因果注意力支持部分输出");
+                        for (int i = 0; i < active; i++)
+                        {
+                            var row = batch.AsSpan((i + 1) * q.Length, q.Length).ToArray();
+                            check(math.TryDecoderAttentionPair(row, k, v, frames - active + i + 1, heads, size, actual)
+                                && System.Runtime.InteropServices.MemoryMarshal.AsBytes(tail.AsSpan(i * q.Length, q.Length))
+                                    .SequenceEqual(System.Runtime.InteropServices.MemoryMarshal.AsBytes(actual.AsSpan())),
+                                "候选批次的每一步仅访问对应的历史键值");
+                        }
+                    }
                 }
             }
         }

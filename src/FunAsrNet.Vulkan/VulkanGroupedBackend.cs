@@ -25,7 +25,8 @@ public sealed unsafe partial class VulkanFloatBackend
         }
         if (weights.Length < 2 || frames <= 0 || weights.Any(weight => weight.Quantized is null || weight.Scales is null
             || weight.Columns != weights[0].Columns || weight.Columns % 32 != 0
-            || weight.QuantizedInterleaved != weights[0].QuantizedInterleaved))
+            || weight.QuantizedInterleaved != weights[0].QuantizedInterleaved
+            || weight.CombineQuantizedScales != weights[0].CombineQuantizedScales))
         {
             return false;
         }
@@ -106,7 +107,7 @@ public sealed unsafe partial class VulkanFloatBackend
             offset += weight.Rows;
         }
 
-        if (weights.All(weight => weight.QuantizedInterleaved))
+        if (weights[0].CombineQuantizedScales)
         {
             _combinedScaleFirst.Add(result, new object());
         }

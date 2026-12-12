@@ -1,6 +1,6 @@
 # 固定模型文件
 
-模型文件不提交 Git。准备以下权重及配置，放在仓库根目录 `models/`；不要替换为同名但不同量化精度的文件。ASR/VAD 的兼容 GGUF 暂未提供公开下载镜像和一键转换工具；需要自行准备与固定布局、散列相符的权重。只有代码时可以先运行无模型数值检查。
+模型文件单独存放在仓库根目录 `models/`。从发布方下载下表中的 F16 编码器、Q8_0 解码器和 FSMN VAD，并核对 SHA-256。本次 RK3568 部署使用了表中全部三份 GGUF。[Fun-ASR-Nano-GGUF](https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-GGUF) · [FSMN-VAD-GGUF](https://huggingface.co/FunAudioLLM/fsmn-vad-GGUF)
 
 | 文件 | 字节数 | 用途 |
 |---|---:|---|
@@ -24,9 +24,19 @@ d521dc45504a8ccc99e325822b35946dd701840bfb07e3dbb31a40929ed6a82b  zh_CN-huayan-m
 
 仓库内发音词典 `assets/mandarin-lexicon.json` 为 459108 字节，SHA-256 为 `646fbddd901e016d27a500b9cd1c11a9466a03a0d1871fd541d4ed9b0397002d`。它是发音数据，不是执行依赖；来源与局限见同目录的 `lexicon-provenance.json`。
 
-Huayan ONNX、JSON 和模型卡来源为 [piper-voices 的中文 Huayan medium](https://huggingface.co/rhasspy/piper-voices/tree/main/zh/zh_CN/huayan/medium)。下载后核对上表散列，保存原模型卡；浮动 main 文件若变化不应当作本次固定版本。GGUF 架构来源为固定 Fun-ASR/llama.cpp，见第三方说明；这不是把普通 Hugging Face 原始权重改后缀即可使用。
+Huayan 的 JSON 配置和模型卡取自 piper-voices。与上表散列匹配的 ONNX 可从 sherpa-onnx 维护者的 Huayan 镜像获取。RK3568 部署时已逐个校验这三个文件。[Piper 配置与模型卡](https://huggingface.co/rhasspy/piper-voices/tree/main/zh/zh_CN/huayan/medium) · [固定 Huayan ONNX](https://huggingface.co/csukuangfj/vits-piper-zh_CN-huayan-medium/blob/main/zh_CN-huayan-medium.onnx)
 
 核心架构来自 QwenAudio/Fun-ASR；GGUF/Qwen3 布局、ONNX 算子子集和发音资产来源见 [第三方说明](../THIRD_PARTY_NOTICES.md)。Huayan 原模型卡的训练数据许可字段为 Unknown；本仓库没有修改该声明或将模型许可重新解释为代码许可。
+
+## 可选 RK3568 普通话候选层
+
+板上使用的 `mandarin.fad` 由 [导出脚本](../deploy/rk3568/export_draft.py) 从本地 [SenseVoiceSmall](https://modelscope.cn/models/iic/SenseVoiceSmall) 提取，大小为 10,421,548 字节。候选只影响解码时的推测输入，最终词元仍由上面的原始模型决定。文件独立部署，详见[解码复测步骤](rk3568-decoder.md)。
+
+```text
+833ca2dcfdf8ec91bd4f31cfac36d6124e0c459074d5e909aec9cabe6204a3ea  model.pt
+a2594fc1474e78973149cba8cd1f603ebed8c39c7decb470631f66e70ce58e97  tokens.json
+ac582b1bbdcf235b52f9e0a0ff825d1fe310a7322494f94538a554d6148c42b3  mandarin.fad
+```
 
 ## 可选 AISHELL3 多发音人模型
 

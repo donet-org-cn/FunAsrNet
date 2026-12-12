@@ -20,11 +20,9 @@ public sealed partial class TensorMath
     /// <param name="width">每一输入行的元素数量。</param>
     /// <param name="heads">注意力头数量。</param>
     /// <returns>按计算顺序排列的浮点结果数组。</returns>
-    private float[] BlockAttention(float[] q, float[] k, float[] v, int frames, int width, int heads)
+    internal float[] BlockAttention(float[] q, float[] k, float[] v, int frames, int width, int heads)
     {
         int size = width / heads;
-        float divisor = MathF.Sqrt(size);
-        var output = TensorWorkspace.Allocate(q.Length);
         var keys = TensorWorkspace.Allocate(k.Length);
         var values = TensorWorkspace.Allocate(v.Length);
         for (int h = 0; h < heads; ++h)
@@ -36,15 +34,33 @@ public sealed partial class TensorMath
             }
         }
 
+        var output = PackedAttention(q, keys, values, frames, width, heads);
+        TensorWorkspace.Release(keys);
+        TensorWorkspace.Release(values);
+        return output;
+    }
+
+    /// <summary>使用已经按注意力头排列的键和值计算两行查询的分数。</summary>
+    /// <param name="q">按帧排列的查询。</param>
+    /// <param name="keys">按头、帧、通道排列的键。</param>
+    /// <param name="values">与键布局相同的值。</param>
+    /// <param name="frames">真实音频帧数。</param>
+    /// <param name="width">每帧全部通道数。</param>
+    /// <param name="heads">注意力头数。</param>
+    internal float[] PackedAttention(float[] q, float[] keys, float[] values, int frames, int width, int heads)
+    {
+        int size = width / heads;
+        float divisor = MathF.Sqrt(size);
+        var output = TensorWorkspace.Allocate(q.Length);
+        int queries = q.Length / width, groups = (queries + 1) / 2;
         For(
-            heads * ((frames + 1) / 2),
+            heads * groups,
             index =>
             {
-                int groups = (frames + 1) / 2;
                 int h = index / groups, t = index % groups * 2, at = t * width + h * size;
                 Span<float> scores = stackalloc float[frames * 2];
                 int source = 0;
-                if (t + 1 < frames)
+                if (t + 1 < queries)
                 {
                     for (; source + 3 < frames; source += 4)
                     {
@@ -72,8 +88,6 @@ public sealed partial class TensorMath
                     AttentionValues(scores.Slice(0, frames), values, h * frames * size, size, output.AsSpan(at, size), true);
                 }
             });
-        TensorWorkspace.Release(keys);
-        TensorWorkspace.Release(values);
         return output;
     }
 

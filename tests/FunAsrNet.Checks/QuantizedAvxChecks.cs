@@ -14,6 +14,30 @@ internal static class QuantizedAvxChecks
         {
             return;
         }
+        if (AvxVnni.IsSupported)
+        {
+            foreach (int width in new[] { 32, 96, 1024 })
+            {
+                var random = new Random(12700 + width);
+                var input = Enumerable.Range(0, width).Select(_ => random.NextSingle() * 2 - 1).ToArray();
+                var weight = new Weight("vocab", [width, 36])
+                {
+                    Quantized = Enumerable.Range(0, width * 36).Select(_ => (sbyte)random.Next(-128, 128)).ToArray(),
+                    Scales = Enumerable.Range(0, width * 36 / 32).Select(_ => random.NextSingle() * .25f).ToArray()
+                };
+                var bias = new Weight("bias", [36]) { Values = Enumerable.Range(0, 36).Select(_ => random.NextSingle()).ToArray() };
+                var math = new TensorMath(4);
+                var original = math.Linear(input, 1, weight, bias);
+                weight.PrepareInterleaved(combineScales: false);
+                check(weight.QuantizedInterleaved && !weight.CombineQuantizedScales, "VNNI 词表切换 Vulkan 后应继续逐次乘两个缩放值");
+                var packed = math.Linear(input, 1, weight, bias);
+                var fallback = new TensorMath(1, false).Linear(input, 1, weight, bias);
+                check(original.Select(BitConverter.SingleToInt32Bits).SequenceEqual(fallback.Select(BitConverter.SingleToInt32Bits)),
+                    "VNNI 词表的标量回退保留行主序乘法顺序");
+                check(original.Select(BitConverter.SingleToInt32Bits).SequenceEqual(packed.Select(BitConverter.SingleToInt32Bits)),
+                    "交错 VNNI 词表包含极值权重、多种块数及线程尾块时与原计算逐位一致");
+            }
+        }
         foreach (int frames in new[] { 1, 3, 17 })
         {
             foreach (int width in new[] { 32, 96, 160, 224, 1024 })

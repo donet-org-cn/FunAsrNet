@@ -17,6 +17,8 @@ public sealed class SpeechOptions
     /// 每个计算上下文的最大算子线程数。
     /// </summary>
     public int Threads { get; set; } = 4;
+    /// <summary>ASR 投影设备，可选 cpu、带残差补偿的 rk3568 或标准激活舍入的 rk3568-fp16。</summary>
+    public string AsrBackend { get; set; } = "cpu";
     /// <summary>
     /// 独立 ASR 解码上下文数量；RK3588 默认一个，多个会话在句段边界交错调度。
     /// </summary>
@@ -65,6 +67,10 @@ public sealed class SpeechOptions
         options.Models = configuration["models"] ?? options.Models;
         options.Lexicon = configuration["lexicon"] ?? options.Lexicon;
         options.Threads = configuration.GetValue<int?>("threads") ?? options.Threads;
+        if (options.AsrBackend is not ("cpu" or "rk3568" or "rk3568-fp16"))
+        {
+            throw new ArgumentException("Speech:AsrBackend 支持 cpu、rk3568 或 rk3568-fp16。");
+        }
         if (options.Threads is < 1 or > 64
             || options.AsrWorkers is < 1 or > 4
             || options.TtsWorkers is < 1 or > 4

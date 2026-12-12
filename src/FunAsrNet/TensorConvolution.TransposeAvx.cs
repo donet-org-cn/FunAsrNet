@@ -11,7 +11,7 @@ public static partial class TensorOps
     /// <param name="stride">相邻输入之间的输出采样间隔。</param>
     /// <param name="padLeft">左侧被裁剪的采样数。</param>
     /// <param name="math">当前同步计算线程组。</param>
-    private static void PolyphaseConvTransposeAvx(Tensor x, Tensor w, Tensor? bias, Tensor y, int stride, int padLeft, TensorMath math)
+    private static void PolyphaseConvTranspose(Tensor x, Tensor w, Tensor? bias, Tensor y, int stride, int padLeft, TensorMath math)
     {
         int batches = x.Shape[0], inputs = x.Shape[1], outputs = w.Shape[1], kernel = w.Shape[2], length = y.Shape[2];
         for (int phase = 0; phase < Math.Min(stride, length); phase++)
@@ -31,7 +31,14 @@ public static partial class TensorOps
             }
             var result = Tensor.ForOverwrite([batches, outputs, phaseLength]);
             int padding = taps - 1 - (phase + padLeft) / stride;
-            DirectConv1DAvx(x, weight, bias, result, 1, 1, padding, math);
+            if (System.Runtime.Intrinsics.Arm.AdvSimd.Arm64.IsSupported)
+            {
+                PackedConv1DArm(x, weight, bias, result, 1, 1, padding, math);
+            }
+            else
+            {
+                DirectConv1DAvx(x, weight, bias, result, 1, 1, padding, math);
+            }
             math.For(batches * outputs, channel =>
             {
                 for (int time = 0; time < phaseLength; time++)

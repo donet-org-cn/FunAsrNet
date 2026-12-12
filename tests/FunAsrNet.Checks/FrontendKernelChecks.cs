@@ -14,6 +14,44 @@ internal static class FrontendKernelChecks
     internal static void Run(Action<bool, string> check)
     {
         var random = new Random(11112026);
+        var math = new TensorMath(4);
+        if (math.UseBlockAttention(33))
+        {
+            const int frames = 33, width = 32, heads = 4;
+            var q = Enumerable.Range(0, frames * width).Select(_ => random.NextSingle() - 0.5f).ToArray();
+            var k = Enumerable.Range(0, q.Length).Select(_ => random.NextSingle() - 0.5f).ToArray();
+            var v = Enumerable.Range(0, q.Length).Select(_ => random.NextSingle() - 0.5f).ToArray();
+            var full = math.Attention(q, k, v, frames, width, heads);
+            var part = math.BlockAttention(q[..(16 * width)], k, v, frames, width, heads);
+            check(MemoryMarshal.AsBytes(part.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(full.AsSpan(0, part.Length))), "短查询保留全部键值帧并逐位复现完整注意力");
+        }
+        foreach (int frames in new[] { 1, 3, 15 })
+        {
+            foreach (int width in new[] { 1, 15, 16, 19, 33 })
+            {
+                const int taps = 11;
+                var values = Enumerable.Range(0, frames * width).Select(_ => random.NextSingle() - 0.5f).ToArray();
+                var weights = Enumerable.Range(0, taps * width).Select(_ => random.NextSingle() - 0.5f).ToArray();
+                var actual = new float[values.Length];
+                for (int t = 0; t < frames; t++)
+                {
+                    FunEncoder.MemoryFilterRow(values, weights, actual, t, frames, width, taps, true);
+                    for (int channel = 0; channel < width; channel++)
+                    {
+                        float expected = values[t * width + channel];
+                        for (int j = 0; j < taps; j++)
+                        {
+                            int at = t + j - (taps - 1) / 2;
+                            if ((uint)at < (uint)frames)
+                            {
+                                expected += values[at * width + channel] * weights[j * width + channel];
+                            }
+                        }
+                        check(BitConverter.SingleToInt32Bits(actual[t * width + channel]) == BitConverter.SingleToInt32Bits(expected), "SANM 通道尾部和边界帧的抽头累加位型一致");
+                    }
+                }
+            }
+        }
         var reference = new ScalarFilterBank();
         var filter = new FilterBank();
         foreach (int length in new[] { 400, 401, 559, 560, 561, 1599, 16000, 96000 })

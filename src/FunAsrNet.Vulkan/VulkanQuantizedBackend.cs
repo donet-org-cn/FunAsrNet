@@ -113,7 +113,7 @@ public sealed unsafe partial class VulkanFloatBackend
                 _device.BindBuffer(_quantizedSet, 4, b);
                 _device.BindBuffer(_quantizedSet, 5, _output!);
                 uint* parameters = stackalloc uint[4] { (uint)frames, (uint)rows, (uint)columns, bias?.Values is null ? 0u : 1u };
-                if (weight.QuantizedInterleaved || _combinedScaleFirst.TryGetValue(weight, out _))
+                if (weight.CombineQuantizedScales || _combinedScaleFirst.TryGetValue(weight, out _))
                 {
                     parameters[3] |= 2;
                 }
