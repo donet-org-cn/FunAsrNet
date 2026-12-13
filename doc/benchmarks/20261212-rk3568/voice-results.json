@@ -1,0 +1,576 @@
+{
+  "date": "2026-12-12",
+  "device": "RK3568",
+  "samplePeriodMs": 50,
+  "texts": [
+    "你好，今天过得怎么样？",
+    "您好，您的快递已经送到了。",
+    "请稍等一下。"
+  ],
+  "settings": {
+    "voiceId": "melo-zh",
+    "format": "wav",
+    "speed": 0.92,
+    "sampleRate": 44100,
+    "seed": 1,
+    "noiseScale": 0.667,
+    "durationNoise": 0.8
+  },
+  "before": [
+    {
+      "tag": "0n",
+      "backend": "rk3568-fp16",
+      "audio": 1.985306,
+      "seconds": 4.749749,
+      "total": 4.758,
+      "cpu": 64.47,
+      "cores": [
+        70.97,
+        63.68,
+        61.88,
+        61.47
+      ],
+      "cpuSeconds": 10.15,
+      "serviceCpu": 53.33,
+      "npu": 30.1,
+      "peak": 55,
+      "samples": 93,
+      "runs": 1069,
+      "temperature": 37.222,
+      "hash": "246fe19a2d39daa33e8f201cf62b7639ad492c980b467be801844ee973ce4fa7"
+    },
+    {
+      "tag": "0n1",
+      "backend": "rk3568-fp16",
+      "audio": 1.985306,
+      "seconds": 4.526293,
+      "total": 4.5362,
+      "cpu": 62.09,
+      "cores": [
+        61.01,
+        63.86,
+        60.82,
+        62.44
+      ],
+      "cpuSeconds": 9.99,
+      "serviceCpu": 55.06,
+      "npu": 37.52,
+      "peak": 64,
+      "samples": 89,
+      "runs": 1069,
+      "temperature": 36.666,
+      "hash": "246fe19a2d39daa33e8f201cf62b7639ad492c980b467be801844ee973ce4fa7"
+    },
+    {
+      "tag": "1n",
+      "backend": "rk3568-fp16",
+      "audio": 2.298776,
+      "seconds": 5.430991,
+      "total": 5.4402,
+      "cpu": 63.02,
+      "cores": [
+        62.8,
+        65.16,
+        61.34,
+        62.71
+      ],
+      "cpuSeconds": 11.94,
+      "serviceCpu": 54.87,
+      "npu": 35.6,
+      "peak": 56,
+      "samples": 106,
+      "runs": 1234,
+      "temperature": 37.777,
+      "hash": "99dd6bc3cad4c7757426a7d587bbab4a25ce5d75dfb872b5f61116c4810ef117"
+    },
+    {
+      "tag": "2n",
+      "backend": "rk3568-fp16",
+      "audio": 1.242268,
+      "seconds": 3.08434,
+      "total": 3.0926,
+      "cpu": 68.91,
+      "cores": [
+        70.33,
+        67.0,
+        65.79,
+        72.67
+      ],
+      "cpuSeconds": 6.43,
+      "serviceCpu": 51.98,
+      "npu": 34.07,
+      "peak": 50,
+      "samples": 61,
+      "runs": 685,
+      "temperature": 37.222,
+      "hash": "83ae8e94b041ad454a36a5b9ffd806b4d06b22e01b199ca630ac1107e3247168"
+    },
+    {
+      "tag": "0n2",
+      "backend": "rk3568-fp16",
+      "audio": 1.985306,
+      "seconds": 4.672215,
+      "total": 4.6811,
+      "cpu": 64.97,
+      "cores": [
+        64.73,
+        65.78,
+        63.52,
+        65.92
+      ],
+      "cpuSeconds": 10.19,
+      "serviceCpu": 54.42,
+      "npu": 36.46,
+      "peak": 54,
+      "samples": 92,
+      "runs": 1069,
+      "temperature": 37.777,
+      "hash": "246fe19a2d39daa33e8f201cf62b7639ad492c980b467be801844ee973ce4fa7"
+    }
+  ],
+  "after": [
+    {
+      "tag": "0n",
+      "backend": "rk3568-fp16",
+      "audio": 1.985306,
+      "seconds": 4.453334,
+      "total": 4.7945,
+      "cpu": 48.3,
+      "cores": [
+        43.78,
+        47.95,
+        44.54,
+        57.2
+      ],
+      "cpuSeconds": 6.82,
+      "serviceCpu": 35.56,
+      "npu": 31.23,
+      "peak": 60,
+      "samples": 94,
+      "runs": 925,
+      "temperature": 38.333,
+      "hash": "246fe19a2d39daa33e8f201cf62b7639ad492c980b467be801844ee973ce4fa7"
+    },
+    {
+      "tag": "0n1",
+      "backend": "rk3568-fp16",
+      "audio": 1.985306,
+      "seconds": 4.336405,
+      "total": 4.3467,
+      "cpu": 39.43,
+      "cores": [
+        45.69,
+        46.72,
+        25.71,
+        39.81
+      ],
+      "cpuSeconds": 6.38,
+      "serviceCpu": 36.69,
+      "npu": 37.78,
+      "peak": 57,
+      "samples": 85,
+      "runs": 925,
+      "temperature": 38.333,
+      "hash": "246fe19a2d39daa33e8f201cf62b7639ad492c980b467be801844ee973ce4fa7"
+    },
+    {
+      "tag": "1n",
+      "backend": "rk3568-fp16",
+      "audio": 2.298776,
+      "seconds": 5.072508,
+      "total": 5.0811,
+      "cpu": 48.18,
+      "cores": [
+        48.78,
+        49.8,
+        40.12,
+        53.8
+      ],
+      "cpuSeconds": 7.52,
+      "serviceCpu": 37.0,
+      "npu": 38.81,
+      "peak": 59,
+      "samples": 99,
+      "runs": 1090,
+      "temperature": 38.333,
+      "hash": "99dd6bc3cad4c7757426a7d587bbab4a25ce5d75dfb872b5f61116c4810ef117"
+    },
+    {
+      "tag": "2n",
+      "backend": "rk3568-fp16",
+      "audio": 1.242268,
+      "seconds": 2.892713,
+      "total": 2.9011,
+      "cpu": 46.02,
+      "cores": [
+        36.76,
+        75.27,
+        33.33,
+        38.52
+      ],
+      "cpuSeconds": 3.92,
+      "serviceCpu": 33.78,
+      "npu": 33.53,
+      "peak": 51,
+      "samples": 57,
+      "runs": 613,
+      "temperature": 38.333,
+      "hash": "83ae8e94b041ad454a36a5b9ffd806b4d06b22e01b199ca630ac1107e3247168"
+    },
+    {
+      "tag": "0n2",
+      "backend": "rk3568-fp16",
+      "audio": 1.985306,
+      "seconds": 4.367044,
+      "total": 4.3758,
+      "cpu": 41.01,
+      "cores": [
+        34.13,
+        50.83,
+        35.14,
+        43.85
+      ],
+      "cpuSeconds": 6.45,
+      "serviceCpu": 36.85,
+      "npu": 38.74,
+      "peak": 65,
+      "samples": 86,
+      "runs": 925,
+      "temperature": 38.333,
+      "hash": "246fe19a2d39daa33e8f201cf62b7639ad492c980b467be801844ee973ce4fa7"
+    },
+    {
+      "tag": "0c",
+      "backend": "cpu",
+      "audio": 1.985306,
+      "seconds": 12.007165,
+      "total": 12.0162,
+      "cpu": 96.31,
+      "cores": [
+        95.75,
+        99.58,
+        95.0,
+        95.0
+      ],
+      "cpuSeconds": 42.24,
+      "serviceCpu": 87.88,
+      "npu": 2.47,
+      "peak": 47,
+      "samples": 236,
+      "runs": 0,
+      "temperature": 43.125,
+      "hash": "a7fd6e90e7088b9516e1d67171c8579c24774d74661fabdb58ba9237459de3e8"
+    },
+    {
+      "tag": "1c",
+      "backend": "cpu",
+      "audio": 2.298776,
+      "seconds": 13.782008,
+      "total": 13.7902,
+      "cpu": 96.68,
+      "cores": [
+        96.37,
+        99.27,
+        95.94,
+        95.13
+      ],
+      "cpuSeconds": 48.82,
+      "serviceCpu": 88.5,
+      "npu": 0,
+      "peak": 0,
+      "samples": 270,
+      "runs": 0,
+      "temperature": 43.75,
+      "hash": "b682012b5bf3bfe76fe6586bbbba5af522c40c35005959e6c3b401fbd4c60bd4"
+    },
+    {
+      "tag": "2c",
+      "backend": "cpu",
+      "audio": 1.242268,
+      "seconds": 7.594171,
+      "total": 7.6024,
+      "cpu": 95.79,
+      "cores": [
+        96.57,
+        94.74,
+        97.37,
+        94.47
+      ],
+      "cpuSeconds": 26.78,
+      "serviceCpu": 88.06,
+      "npu": 0,
+      "peak": 0,
+      "samples": 149,
+      "runs": 0,
+      "temperature": 44.375,
+      "hash": "2569f2becf4906947af1b9a47263e543e5022be0177dcac4bb38e1c3d98ad4ca"
+    }
+  ],
+  "previousCpuReferences": [
+    {
+      "tag": "0c",
+      "backend": "cpu",
+      "audio": 1.985306,
+      "seconds": 11.832377,
+      "total": 11.8427,
+      "cpu": 96.33,
+      "cores": [
+        97.8,
+        95.28,
+        96.96,
+        95.19
+      ],
+      "cpuSeconds": 41.9,
+      "serviceCpu": 88.45,
+      "npu": 2.45,
+      "peak": 49,
+      "samples": 228,
+      "runs": 0,
+      "temperature": 43.75,
+      "hash": "a7fd6e90e7088b9516e1d67171c8579c24774d74661fabdb58ba9237459de3e8"
+    },
+    {
+      "tag": "1c",
+      "backend": "cpu",
+      "audio": 2.298776,
+      "seconds": 13.517249,
+      "total": 13.5264,
+      "cpu": 96.97,
+      "cores": [
+        96.15,
+        95.8,
+        95.93,
+        99.93
+      ],
+      "cpuSeconds": 47.81,
+      "serviceCpu": 88.36,
+      "npu": 0,
+      "peak": 0,
+      "samples": 260,
+      "runs": 0,
+      "temperature": 45.0,
+      "hash": "b682012b5bf3bfe76fe6586bbbba5af522c40c35005959e6c3b401fbd4c60bd4"
+    },
+    {
+      "tag": "2c",
+      "backend": "cpu",
+      "audio": 1.242268,
+      "seconds": 7.561763,
+      "total": 7.5708,
+      "cpu": 95.3,
+      "cores": [
+        93.51,
+        94.04,
+        96.82,
+        96.83
+      ],
+      "cpuSeconds": 26.45,
+      "serviceCpu": 87.34,
+      "npu": 0,
+      "peak": 0,
+      "samples": 146,
+      "runs": 0,
+      "temperature": 45.0,
+      "hash": "2569f2becf4906947af1b9a47263e543e5022be0177dcac4bb38e1c3d98ad4ca"
+    }
+  ],
+  "median0n": {
+    "before": {
+      "seconds": 4.672215,
+      "total": 4.6811,
+      "serviceCpu": 54.42,
+      "cpu": 64.47,
+      "cpuSeconds": 10.15,
+      "npu": 36.46,
+      "peak": 55,
+      "runs": 1069
+    },
+    "after": {
+      "seconds": 4.367044,
+      "total": 4.3758,
+      "serviceCpu": 36.69,
+      "cpu": 41.01,
+      "cpuSeconds": 6.45,
+      "npu": 37.78,
+      "peak": 60,
+      "runs": 925
+    }
+  },
+  "snrAgainstCpuDb": [
+    53.7909,
+    55.0358,
+    57.3124
+  ],
+  "edgePreviews": [
+    {
+      "label": "MeloTTS 女声",
+      "req": {
+        "voiceId": "melo-zh",
+        "speakerId": 0,
+        "text": "你好，今天过得怎么样？",
+        "sampleRate": 44100,
+        "speed": 0.92,
+        "format": "wav",
+        "useNpu": true,
+        "natural": false
+      },
+      "elapsed": 4.4577311,
+      "server": 4.280159,
+      "duration": 1.985306,
+      "backend": "rk3568-fp16",
+      "runs": 925,
+      "sha": "246fe19a2d39daa33e8f201cf62b7639ad492c980b467be801844ee973ce4fa7"
+    },
+    {
+      "label": "华严",
+      "req": {
+        "voiceId": "huayan-medium",
+        "speakerId": 0,
+        "text": "你好，今天过得怎么样？",
+        "sampleRate": 22050,
+        "speed": 1,
+        "format": "wav",
+        "useNpu": false,
+        "natural": true
+      },
+      "elapsed": 1.9387960000000002,
+      "server": 1.713804,
+      "duration": 1.927256,
+      "backend": "cpu",
+      "runs": 0,
+      "sha": "1e3a9c42284ad4722209d96b9eb33f1aa766530ddba2a0f550ec3bcaee4bdb97"
+    },
+    {
+      "label": "普通话 025",
+      "req": {
+        "voiceId": "aishell3",
+        "speakerId": 25,
+        "text": "你好，今天过得怎么样？",
+        "sampleRate": 8000,
+        "speed": 1,
+        "format": "wav",
+        "useNpu": false,
+        "natural": false
+      },
+      "elapsed": 1.015099000000001,
+      "server": 0.915946,
+      "duration": 2.752,
+      "backend": "cpu",
+      "runs": 0,
+      "sha": "fe7f9a91821bae788f4f7d322c583bcc9643abf5a6a3a4d24c59429ed9428683"
+    },
+    {
+      "label": "普通话 031",
+      "req": {
+        "voiceId": "aishell3",
+        "speakerId": 31,
+        "text": "你好，今天过得怎么样？",
+        "sampleRate": 8000,
+        "speed": 1,
+        "format": "wav",
+        "useNpu": false,
+        "natural": false
+      },
+      "elapsed": 0.8913716000000004,
+      "server": 0.814634,
+      "duration": 2.4,
+      "backend": "cpu",
+      "runs": 0,
+      "sha": "182a9668e7b05dd74779f29aeaebeed10ff2e1ba5482dc91c38d9def61edf8bf"
+    },
+    {
+      "label": "普通话 075",
+      "req": {
+        "voiceId": "aishell3",
+        "speakerId": 75,
+        "text": "你好，今天过得怎么样？",
+        "sampleRate": 8000,
+        "speed": 1,
+        "format": "wav",
+        "useNpu": false,
+        "natural": false
+      },
+      "elapsed": 1.2666172000000007,
+      "server": 1.172637,
+      "duration": 3.136,
+      "backend": "cpu",
+      "runs": 0,
+      "sha": "dfa9be2c0bafb22fd059763c2a1e290504f66acc5bbd1291db86e5f932b8b640"
+    },
+    {
+      "label": "普通话 173",
+      "req": {
+        "voiceId": "aishell3",
+        "speakerId": 173,
+        "text": "你好，今天过得怎么样？",
+        "sampleRate": 8000,
+        "speed": 1,
+        "format": "wav",
+        "useNpu": false,
+        "natural": false
+      },
+      "elapsed": 0.9241753000000008,
+      "server": 0.854306,
+      "duration": 2.752,
+      "backend": "cpu",
+      "runs": 0,
+      "sha": "f3c80d661092b9f4bd32760b52f43bb3423e09314f94f5ffe20e8517bbc92d8f"
+    }
+  ],
+  "localWindowsCpu": [
+    {
+      "voice": "melo-zh",
+      "speaker": 0,
+      "rate": 44100,
+      "audio": 1.985306,
+      "seconds": 0.698418,
+      "sha": "51f22b7638312a39e8ecc392e589ec3779a26735d48a4cc86d28bfcaa58fca1b"
+    },
+    {
+      "voice": "huayan-medium",
+      "speaker": 0,
+      "rate": 22050,
+      "audio": 1.927256,
+      "seconds": 0.101557,
+      "sha": "19b4c5f78b0ea5053ebfaad6c1320dcf3298b8eff721d7d6c5b672f7a8d125cf"
+    },
+    {
+      "voice": "aishell3",
+      "speaker": 25,
+      "rate": 8000,
+      "audio": 2.752,
+      "seconds": 0.063639,
+      "sha": "9c4ea04cdd569b6d6d9321d77e7cb98554ea4d5ad9598d3cac5176f3b938539c"
+    },
+    {
+      "voice": "aishell3",
+      "speaker": 31,
+      "rate": 8000,
+      "audio": 2.4,
+      "seconds": 0.061479,
+      "sha": "c73bf84512ec9d9ad0bfd8c4ff48afd4c40860e5d28f6cd901a51143b452091b"
+    },
+    {
+      "voice": "aishell3",
+      "speaker": 75,
+      "rate": 8000,
+      "audio": 3.136,
+      "seconds": 0.064752,
+      "sha": "bfe4d7b8dfcf3582711b4e4fd9dd11e58fc196db5d553390bf1d3ba6a5798c52"
+    },
+    {
+      "voice": "aishell3",
+      "speaker": 173,
+      "rate": 8000,
+      "audio": 2.752,
+      "seconds": 0.05372,
+      "sha": "cac6a3a65cf9373fa1462c7e5f0b6667343f46976a8eff44df3497d9360ce644"
+    }
+  ],
+  "streaming": {
+    "rate": 48000,
+    "pcmSha256": "d695af3785f92b5563370a9ddc6b23850cc0ff3b56877da3eecc79d5d5eab7c8",
+    "duration": 26,
+    "stopWait": 1.7552185000000027
+  }
+}

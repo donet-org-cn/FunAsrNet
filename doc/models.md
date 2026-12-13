@@ -38,9 +38,19 @@ a2594fc1474e78973149cba8cd1f603ebed8c39c7decb470631f66e70ce58e97  tokens.json
 ac582b1bbdcf235b52f9e0a0ff825d1fe310a7322494f94538a554d6148c42b3  mandarin.fad
 ```
 
+## 可选 MeloTTS 中英女声
+
+服务支持 [sherpa-onnx 的 MeloTTS 中英模型](https://k2-fsa.github.io/sherpa/onnx/tts/pretrained_models/vits.html) 的固定导出。用[模型归档](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-melo-tts-zh_en.tar.bz2) 中的 `model.onnx`、`tokens.txt`、`lexicon.txt` 和 `LICENSE` 创建 `models/melo/`，重启服务后查看 `GET /tts/voices` 中的 `melo-zh`。不要覆盖华严模型。无需安装 Python、ONNX Runtime 或 sherpa-onnx。模型、词典及上游许可证不随 NuGet 分发。
+
+```text
+bf30582eb1b012250a35b1a4a80e7dfbcf8485e7bb9de0d95efbbeef0e4ad86d  melo/model.onnx
+7236884b02435ac5d10cf69b4be40a61b45aa676b5300f0e412f185748fee528  melo/lexicon.txt
+d18664a7e12bd7ea1022ddaf951e534e136815016c5a809d6b64156bffb4369d  melo/tokens.txt
+```
+
 ## 可选 AISHELL3 多发音人模型
 
-以下四个文件放在 `models/aishell3/`。如果没有 `model.onnx`，服务只提供 Huayan 音色；模型存在但配套文件缺失会报告启动错误，避免展示不可用的发音人。
+以下四个文件放在 `models/aishell3/`。缺少可选模型时不会列出对应音色。模型存在但配套文件缺失时会报告启动错误。
 
 来源：[k2-fsa 官方模型说明](https://k2-fsa.github.io/sherpa/onnx/tts/pretrained_models/vits.html#vits-icefall-zh-aishell3-chinese-174-speakers)。[下载固定名称归档](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-icefall-zh-aishell3.tar.bz2)。归档解压时仅取 `model.onnx`、`lexicon.txt`、`tokens.txt`、`speakers.txt`，放在模型根目录的 `aishell3` 子目录；不需要 `.fst/.far` 或任何上游运行库。模型约 29 MiB，174 位发音人共享同一份权重。
 

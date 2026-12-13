@@ -277,7 +277,7 @@ public static partial class TensorOps
     /// <param name="input">只读输入区间。</param>
     /// <param name="output">待完整覆盖的输出区间。</param>
     /// <param name="alpha">模型定义的负数缩放系数。</param>
-    private static void LeakyReluBlock(ReadOnlySpan<float> input, Span<float> output, float alpha)
+    internal static void LeakyReluBlock(ReadOnlySpan<float> input, Span<float> output, float alpha)
     {
         int index = 0;
         if (Vector256.IsHardwareAccelerated)

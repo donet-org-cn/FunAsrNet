@@ -20,6 +20,7 @@ internal static class TtsEndpoints
             () => Results.Json(new
             {
                 voices = runtime.Voices,
+                meloNpu = runtime.MeloAccelerated,
                 defaults = new
                 {
                     voiceId = "huayan-medium",
@@ -31,12 +32,32 @@ internal static class TtsEndpoints
                     volume = 1
                 },
                 formats = new[] { "wav", "pcm16", "pcma", "pcmu" },
-                sampleRates = new[] { 8000, 16000, 22050 },
+                sampleRates = new[] { 8000, 16000, 22050, 44100 },
                 supportsPitch = false,
                 supportsEmotion = false
             }));
         app.MapPost("/tts", (TtsRequest request, HttpContext context) => GenerateAsync(request, context, runtime, false));
         app.MapPost("/tts/stream", (TtsRequest request, HttpContext context) => GenerateAsync(request, context, runtime, true));
+    }
+
+    /// <summary>仅在当前请求独占的上下文中启用合成加速，失败时也恢复默认配置。</summary>
+    /// <param name="runtime">服务的设备上下文。</param>
+    /// <param name="request">本次语音合成参数。</param>
+    /// <param name="engines">工作池租出的语音引擎。</param>
+    /// <param name="text">本次朗读文本。</param>
+    /// <param name="seed">当前句段的随机种子。</param>
+    private static float[] Synthesize(SpeechRuntime runtime, TtsRequest request, Dictionary<string, MandarinTts> engines, string text, int seed)
+    {
+        var engine = engines[request.VoiceId];
+        engine.FloatBackend = request.UseNpu ? runtime.Npu : null;
+        try
+        {
+            return engine.Synthesize(text, request.Speed, seed, request.NoiseScale, request.DurationNoise, request.SpeakerId, request.Natural);
+        }
+        finally
+        {
+            engine.FloatBackend = null;
+        }
     }
 
     /// <summary>
@@ -68,6 +89,7 @@ internal static class TtsEndpoints
         try
         {
             context.Response.ContentType = request.Format == "wav" ? "audio/wav" : "application/octet-stream";
+            context.Response.Headers["X-TTS-Backend"] = request.UseNpu ? "rk3568-fp16" : "cpu";
             if (streaming)
             {
                 context.Response.Headers["X-Audio-Sample-Rate"] = "8000";
@@ -75,7 +97,7 @@ internal static class TtsEndpoints
                 foreach (string text in request.SplitText())
                 {
                     int seed = unchecked(request.Seed + index++) & int.MaxValue;
-                    float[] samples = await runtime.Tts.RunAsync(engines => engines[request.VoiceId].Synthesize(text, request.Speed, seed, request.NoiseScale, request.DurationNoise, request.SpeakerId), context.RequestAborted);
+                    float[] samples = await runtime.Tts.RunAsync(engines => Synthesize(runtime, request, engines, text, seed), context.RequestAborted);
                     samples = AudioFile.Resample(samples, nativeSampleRate, 8000);
                     await AudioResponse.WriteAsync(context.Response, samples, 8000, request.Format, request.Volume, false, context.RequestAborted);
                 }
@@ -83,7 +105,7 @@ internal static class TtsEndpoints
             else
             {
                 var timer = Stopwatch.StartNew();
-                float[] audio = await runtime.Tts.RunAsync(engines => engines[request.VoiceId].Synthesize(request.Text, request.Speed, request.Seed, request.NoiseScale, request.DurationNoise, request.SpeakerId), context.RequestAborted);
+                float[] audio = await runtime.Tts.RunAsync(engines => Synthesize(runtime, request, engines, request.Text, request.Seed), context.RequestAborted);
                 audio = AudioFile.Resample(audio, nativeSampleRate, request.SampleRate);
                 context.Response.Headers["X-Inference-Seconds"] = timer.Elapsed.TotalSeconds.ToString("F6", CultureInfo.InvariantCulture);
                 context.Response.Headers["X-Audio-Seconds"] = (audio.Length / (double)request.SampleRate).ToString("F6", CultureInfo.InvariantCulture);

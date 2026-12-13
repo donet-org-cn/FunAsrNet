@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics.Arm;
+using System.Security.Cryptography;
 using System.Text.Json;
 using FunAsrNet;
 
@@ -27,7 +28,13 @@ try
 {
     if (args.Length == 0)
     {
-        throw new ArgumentException("Usage: inspect MODEL | asr --enc FILE --llm FILE --wav FILE [--threads 4 --repeat 3 --trace DIR --rk3568]");
+        throw new ArgumentException("Usage: npu-info | inspect MODEL | asr --enc FILE --llm FILE --wav FILE [--threads 4 --repeat 3 --trace DIR --logits-sha256] [--rk3568|--rk3568-fp16|--rk3588|--rk3588-fp16] [--npu-cores N --npu-split-min N --npu-vocab-blocks N]");
+    }
+
+    if (args[0] == "npu-info")
+    {
+        Console.WriteLine(JsonSerializer.Serialize(RknpuInfo.Read()));
+        return;
     }
 
     if (args[0] == "inspect-onnx")
@@ -265,9 +272,19 @@ try
     pcm = AudioFile.Resample(pcm, rate, 16000);
     int threads = int.Parse(Option("--threads", "4")!);
     var watch = Stopwatch.StartNew();
-    using var npu = args.Contains("--rk3568-fp16") ? new Rk3568EncoderBackend(compensated: false)
-        : args.Contains("--rk3568") ? new Rk3568EncoderBackend() : null;
-    var asr = new FunAsr(new Gguf(Required("--enc")), new Gguf(Required("--llm")), threads, !args.Contains("--scalar"), npu);
+    var selected = args.Where(x => x is "--rk3568-fp16" or "--rk3588-fp16" or "--rk3568" or "--rk3588").ToArray();
+    if (selected.Length > 1 || selected.Length == 0 && args.Any(x => x.StartsWith("--npu-", StringComparison.Ordinal)))
+    {
+        throw new ArgumentException("Select one Rockchip backend when using NPU options.");
+    }
+    bool wide = selected.Length == 1 && selected[0].StartsWith("--rk3588", StringComparison.Ordinal);
+    using var npu = selected.Length == 0 ? null : new Rk3568EncoderBackend(
+        !selected[0].EndsWith("-fp16", StringComparison.Ordinal), wide, int.Parse(Option("--npu-cores", wide ? "3" : "1")!))
+    {
+        SplitMinChannels = int.Parse(Option("--npu-split-min", "1536")!),
+        VocabBlocks = int.Parse(Option("--npu-vocab-blocks", "0")!)
+    };
+    var asr = new FunAsr(new Gguf(Required("--enc"), npu is not null), new Gguf(Required("--llm")), threads, !args.Contains("--scalar"), npu);
     // GGUF 解析会分配较大的临时字节缓冲，启动阶段集中回收一次。
     GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: false);
     Console.Error.WriteLine(JsonSerializer.Serialize(new
@@ -370,18 +387,26 @@ try
     }
 
     string? trace = Option("--trace");
+    using var digest = args.Contains("--logits-sha256") ? IncrementalHash.CreateHash(HashAlgorithmName.SHA256) : null;
     int logitsCount = 0;
     if (trace is not null)
     {
         Directory.CreateDirectory(trace);
+    }
+    if (trace is not null || digest is not null)
+    {
         asr.Trace = (name, data) =>
         {
             if (name == "logits")
             {
+                digest?.AppendData(MemoryMarshal.AsBytes(data.AsSpan()));
                 name += $"-{logitsCount++}";
             }
 
-            File.WriteAllBytes(Path.Combine(trace, name + ".f32"), MemoryMarshal.AsBytes(data.AsSpan()).ToArray());
+            if (trace is not null)
+            {
+                File.WriteAllBytes(Path.Combine(trace, name + ".f32"), MemoryMarshal.AsBytes(data.AsSpan()).ToArray());
+            }
         };
     }
 
@@ -395,16 +420,27 @@ try
 
         long allocated = GC.GetTotalAllocatedBytes();
         int gc2 = GC.CollectionCount(2);
+        int before = logitsCount;
         var cpuStart = Process.GetCurrentProcess().TotalProcessorTime;
         var wall = Stopwatch.StartNew();
         var result = asr.Transcribe(pcm, int.Parse(Option("--max-tokens", "128")!));
         double wallSeconds = wall.Elapsed.TotalSeconds;
+        var cpuSeconds = (Process.GetCurrentProcess().TotalProcessorTime - cpuStart).TotalSeconds;
+        int steps = logitsCount - before;
+        string? logitsSha256 = digest is not null && steps > 0 ? Convert.ToHexString(digest.GetHashAndReset()) : null;
         Console.WriteLine(JsonSerializer.Serialize(
             new
             {
                 iteration = i,
                 result,
                 npuRuns = npu?.DeviceRuns,
+                npuCores = npu?.Cores,
+                npuSplitMinChannels = npu?.SplitMinChannels,
+                npuVocabBlocks = npu?.VocabBlocks,
+                decoderNpuRuns = npu?.DecoderRuns,
+                logitsSha256,
+                tracedSteps = steps,
+                cpuSeconds,
                 wallSeconds,
                 peakRssBytes = Process.GetCurrentProcess().PeakWorkingSet64
 
@@ -415,7 +451,7 @@ try
             Console.Error.WriteLine(JsonSerializer.Serialize(new
             {
                 iteration = i,
-                cpuSeconds = (Process.GetCurrentProcess().TotalProcessorTime - cpuStart).TotalSeconds,
+                cpuSeconds,
                 allocatedBytes = GC.GetTotalAllocatedBytes() - allocated,
                 gen2Collections = GC.CollectionCount(2) - gc2,
                 operatorMs = profile.Values.Sum(),

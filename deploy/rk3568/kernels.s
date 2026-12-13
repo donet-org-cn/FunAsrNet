@@ -137,6 +137,144 @@ fun_q8_four:
     ret
 .size fun_q8_four, .-fun_q8_four
 
+
+// Two successive four-frame tiles. Reuse each signed weight across eight frames.
+// x8/x9: activations; x10/x11: scales. Preserve the low halves of v8..v15.
+.macro dot8 w, lane
+    sdot v16.4s, \w\().16b, v0.4b[\lane]
+    sdot v17.4s, \w\().16b, v1.4b[\lane]
+    sdot v18.4s, \w\().16b, v2.4b[\lane]
+    sdot v19.4s, \w\().16b, v3.4b[\lane]
+    sdot v20.4s, \w\().16b, v4.4b[\lane]
+    sdot v21.4s, \w\().16b, v5.4b[\lane]
+    sdot v22.4s, \w\().16b, v6.4b[\lane]
+    sdot v23.4s, \w\().16b, v7.4b[\lane]
+.endm
+.p2align 6
+.global fun_q8_eight
+.type fun_q8_eight, %function
+fun_q8_eight:
+    stp d8, d9, [sp, #-64]!
+    stp d10, d11, [sp, #16]
+    stp d12, d13, [sp, #32]
+    stp d14, d15, [sp, #48]
+    lsr w15, w6, #16
+    uxth w6, w6
+    uxtw x5, w5
+    add x13, x2, x5, lsl #7
+    add x14, x3, x5, lsl #4
+    uxtw x7, w7
+1:
+    mov x8, x2
+    mov x9, x13
+    mov x10, x3
+    mov x11, x14
+    mov w12, w5
+    movi v24.4s, 0
+    movi v25.4s, 0
+    movi v26.4s, 0
+    movi v27.4s, 0
+    movi v28.4s, 0
+    movi v29.4s, 0
+    movi v30.4s, 0
+    movi v31.4s, 0
+2:
+    ldp q8, q9, [x0]
+    movi v16.4s, 0
+    ldr q0, [x8]
+    movi v17.4s, 0
+    ldr q1, [x8, #32]
+    movi v18.4s, 0
+    ldr q2, [x8, #64]
+    movi v19.4s, 0
+    ldr q3, [x8, #96]
+    movi v20.4s, 0
+    ldr q4, [x9]
+    movi v21.4s, 0
+    ldr q5, [x9, #32]
+    movi v22.4s, 0
+    ldr q6, [x9, #64]
+    movi v23.4s, 0
+    ldr q7, [x9, #96]
+    ldp q10, q11, [x0, #32]
+    prfm pldl1keep, [x0, #512]
+    dot8 v8,0
+    ldp q12, q13, [x0, #64]
+    prfm pldl1keep, [x0, #576]
+    dot8 v9,1
+    ldp q14, q15, [x0, #96]
+    add x0, x0, #128
+    dot8 v10,2
+    ldr q8, [x1], #16
+    ldr q9, [x10], #16
+    dot8 v11,3
+    ldr q0, [x8, #16]
+    ldr q1, [x8, #48]
+    ldr q2, [x8, #80]
+    ldr q3, [x8, #112]
+    ldr q4, [x9, #16]
+    ldr q5, [x9, #48]
+    ldr q6, [x9, #80]
+    ldr q7, [x9, #112]
+    ldr q10, [x11], #16
+    add x8, x8, #128
+    dot8 v12,0
+    add x9, x9, #128
+    dot8 v13,1
+    fmul v11.4s, v8.4s, v9.s[0]
+    fmul v12.4s, v8.4s, v9.s[1]
+    dot8 v14,2
+    fmul v13.4s, v8.4s, v9.s[2]
+    fmul v14.4s, v8.4s, v9.s[3]
+    dot8 v15,3
+    subs w12, w12, #1
+    fmul v0.4s, v8.4s, v10.s[0]
+    fmul v1.4s, v8.4s, v10.s[1]
+    scvtf v16.4s, v16.4s
+    scvtf v17.4s, v17.4s
+    fmul v2.4s, v8.4s, v10.s[2]
+    fmul v3.4s, v8.4s, v10.s[3]
+    scvtf v18.4s, v18.4s
+    scvtf v19.4s, v19.4s
+    fmla v24.4s, v16.4s, v11.4s
+    fmla v25.4s, v17.4s, v12.4s
+    scvtf v20.4s, v20.4s
+    scvtf v21.4s, v21.4s
+    fmla v26.4s, v18.4s, v13.4s
+    fmla v27.4s, v19.4s, v14.4s
+    scvtf v22.4s, v22.4s
+    scvtf v23.4s, v23.4s
+    fmla v28.4s, v20.4s, v0.4s
+    fmla v29.4s, v21.4s, v1.4s
+    fmla v30.4s, v22.4s, v2.4s
+    fmla v31.4s, v23.4s, v3.4s
+    b.ne 2b
+    movi v0.4s, 0
+    mov x16, x4
+    add x4, x4, #16
+    .irp acc,24,25,26,27,28,29,30,31
+    fadd v\acc\().4s, v\acc\().4s, v0.4s
+    .endr
+    .irp acc,24,25,26,27,28,29
+    str q\acc, [x16]
+    add x16, x16, x7
+    .endr
+    cmp w15, #7
+    b.lo 3f
+    str q30, [x16]
+    add x16, x16, x7
+    b.eq 3f
+    str q31, [x16]
+3:
+    subs w6, w6, #1
+    b.ne 1b
+    ldp d10, d11, [sp, #16]
+    ldp d12, d13, [sp, #32]
+    ldp d14, d15, [sp, #48]
+    ldp d8, d9, [sp], #64
+    ret
+.size fun_q8_eight, .-fun_q8_eight
+
 // FP16 conversion. Returns maximum absolute input bits for the range check.
 // Source count is positive and divisible by 16.
 .p2align 6

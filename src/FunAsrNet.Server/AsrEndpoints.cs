@@ -53,20 +53,53 @@ internal static class AsrEndpoints
                 return Results.BadRequest("音频至少需要 0.1 秒。");
             }
 
+            string? hotwords = AsrVocabulary.Parse(Uri.UnescapeDataString(context.Request.Headers["X-ASR-Hotwords"].ToString()));
             float[] pcm = AudioFile.Resample(audio.Samples, audio.Rate, 16000);
             var timer = Stopwatch.StartNew();
-            var result = await runtime.Asr.RunAsync(engine => engine.Transcribe(pcm, 512), context.RequestAborted);
+            bool adaptive = bool.TryParse(context.Request.Query["adaptive"], out bool enabled) && enabled;
+            bool stream = adaptive && context.Request.Headers.Accept == "application/x-ndjson";
+            if (stream)
+            {
+                context.Response.ContentType = "application/x-ndjson; charset=utf-8";
+            }
+            var result = adaptive && pcm.Length > 12 * 16000
+                ? await TranscribeFileAsync(runtime, pcm, stream ? context.Response : null, hotwords, timeout.Token)
+                : await runtime.Asr.RunAsync(engine => engine.Transcribe(pcm, 512, timeout.Token, hotwords: hotwords), timeout.Token);
+            if (stream)
+            {
+                await WriteLineAsync(context.Response, new
+                {
+                    @event = "done",
+                    result.Text,
+                    result.AudioSeconds,
+                    result.EncoderSeconds,
+                    result.DecoderSeconds,
+                    result.NpuRuns,
+                    result.DecoderNpuRuns,
+                    inferenceSeconds = result.TotalSeconds,
+                    result.RealTimeFactor,
+                    requestSeconds = timer.Elapsed.TotalSeconds
+                }, timeout.Token);
+                return Results.Empty;
+            }
             return Results.Json(new
             {
                 result.Text,
                 result.AudioSeconds,
                 result.EncoderSeconds,
                 result.DecoderSeconds,
+                result.NpuRuns,
+                result.DecoderNpuRuns,
                 inferenceSeconds = result.TotalSeconds,
                 result.RealTimeFactor,
                 requestSeconds = timer.Elapsed.TotalSeconds
 
             });
+        }
+        catch (Exception exception) when (context.Response.HasStarted && exception is InferenceQueueFullException or OperationCanceledException or IOException)
+        {
+            context.Abort();
+            return Results.Empty;
         }
         catch (InferenceQueueFullException exception)
         {
@@ -88,6 +121,64 @@ internal static class AsrEndpoints
         {
             runtime.Uploads.Release();
         }
+    }
+
+    /// <summary>输出单条文件转写进度，在下一段开始前立即刷新。</summary>
+    /// <param name="response">当前请求的流式响应。</param>
+    /// <param name="message">分段或最终结果。</param>
+    /// <param name="token">超时及断线取消令牌。</param>
+    private static async Task WriteLineAsync(HttpResponse response, object message, CancellationToken token)
+    {
+        await response.WriteAsync(JsonSerializer.Serialize(message, Json) + "\n", token);
+        await response.Body.FlushAsync(token);
+    }
+
+    /// <summary>逐段使用原始解码器，段间将工作池让给实时识别。所有原始采样恰好覆盖一次。</summary>
+    /// <param name="runtime">共享模型与队列。</param>
+    /// <param name="pcm">完整的 16 kHz 单声道音频。</param>
+    /// <param name="response">需要逐段回传时使用的响应。</param>
+    /// <param name="hotwords">仅供本文件各段使用的专有名词。</param>
+    /// <param name="token">调用方断开或超时取消令牌。</param>
+    /// <returns>完整文本及各段累计推理耗时。</returns>
+    private static async Task<AsrResult> TranscribeFileAsync(SpeechRuntime runtime, float[] pcm, HttpResponse? response, string? hotwords, CancellationToken token)
+    {
+        var text = new System.Text.StringBuilder();
+        double encoding = 0, decoding = 0;
+        int tokens = 0, start = 0;
+        long npuRuns = 0, decoderNpuRuns = 0;
+        foreach (int end in FileSegments.Ends(pcm, runtime.Vad, token))
+        {
+            int offset = start;
+            var part = await runtime.Asr.RunAsync(engine => engine.Transcribe(pcm.AsSpan(offset, end - offset), 192, token, hotwords: hotwords), token);
+            if (text.Length > 0 && part.Text.Length > 0 && char.IsAsciiLetterOrDigit(text[^1]) && char.IsAsciiLetterOrDigit(part.Text[0]))
+            {
+                text.Append(' ');
+            }
+            text.Append(part.Text);
+            encoding += part.EncoderSeconds;
+            decoding += part.DecoderSeconds;
+            npuRuns += part.NpuRuns;
+            decoderNpuRuns += part.DecoderNpuRuns;
+            tokens += part.GeneratedTokens;
+            start = end;
+            if (response is not null)
+            {
+                await WriteLineAsync(response, new
+                {
+                    @event = "segment",
+                    text = text.ToString(),
+                    endSeconds = end / 16000.0,
+                    npuRuns,
+                    decoderNpuRuns,
+                    audioSeconds = pcm.Length / 16000.0
+                }, token);
+            }
+        }
+        return new AsrResult(text.ToString(), pcm.Length / 16000.0, encoding, decoding, tokens)
+        {
+            NpuRuns = npuRuns,
+            DecoderNpuRuns = decoderNpuRuns
+        };
     }
 
     /// <summary>
@@ -125,6 +216,9 @@ internal static class AsrEndpoints
 
             int rate = int.Parse(context.Request.Query["rate"].FirstOrDefault() ?? "8000");
             bool partials = bool.Parse(context.Request.Query["partials"].FirstOrDefault() ?? "false");
+            bool adaptive = bool.TryParse(context.Request.Query["adaptive"], out bool split) && split;
+            bool live = partials && runtime.Npu?.DraftEnabled == true && bool.TryParse(context.Request.Query["live"], out bool enabled) && enabled;
+            bool pauseOnly = bool.TryParse(context.Request.Query["pauseOnly"], out bool pause) && pause;
             int silence = int.Parse(context.Request.Query["silenceMs"].FirstOrDefault() ?? "1200");
             if (silence is < 300 or > 2500)
             {
@@ -159,13 +253,19 @@ internal static class AsrEndpoints
                 rate
 
             });
+            string? hotwords = null;
+            bool started = false;
             await using var stream = new PhoneStream(
-                (pcm, token) => runtime.Asr.RunAsync(engine => engine.Transcribe(pcm.Span), token),
+                (pcm, token, progress, catchUp) => runtime.Asr.RunAsync(engine =>
+                    engine.Transcribe(pcm.Span, 128, token, progress, hotwords, adaptive ? catchUp : null), token),
                 runtime.Vad,
                 message => SendAsync(message),
                 partials,
                 silence,
-                context.RequestAborted);
+                context.RequestAborted,
+                adaptive ? (pcm, token) => runtime.Asr.RunAsync(engine => engine.Transcribe(pcm.Span, 64, token, hotwords: hotwords), token)
+                    : live ? (pcm, token) => runtime.Asr.RunAsync(engine => engine.PreviewMandarin(pcm.Span, token), token) : null,
+                adaptive, pauseOnly);
             using var idle = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
             while (socket.State == WebSocketState.Open)
             {
@@ -184,6 +284,18 @@ internal static class AsrEndpoints
                     }
 
                     using var control = JsonDocument.Parse(input.AsMemory(0, message.Count));
+                    if (control.RootElement.ValueKind != JsonValueKind.Object)
+                    {
+                        throw new ArgumentException("控制消息必须是 JSON 对象。");
+                    }
+                    if (!started && control.RootElement.TryGetProperty("event", out var configure)
+                        && configure.GetString() == "config" && control.RootElement.TryGetProperty("hotwords", out var words)
+                        && words.ValueKind == JsonValueKind.String)
+                    {
+                        hotwords = AsrVocabulary.Parse(words.GetString());
+                        started = true;
+                        continue;
+                    }
                     if (!control.RootElement.TryGetProperty("event", out var eventName) || eventName.GetString() != "end")
                     {
                         throw new ArgumentException("未知的控制消息。");
@@ -195,6 +307,7 @@ internal static class AsrEndpoints
                     break;
                 }
 
+                started = true;
                 int samples = converter.Decode(input.AsSpan(0, message.Count), decoded);
                 // Feed 同步消费借用视图；异步识别只持有单独租用的句段快照。
                 stream.Feed(decoded.AsSpan(0, samples));

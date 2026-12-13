@@ -1,6 +1,6 @@
 # FunAsrNet
 
-[简体中文](README.md) · English · .NET 10+ · [Release notes](doc/releases/1.1.0.md) · [Apache-2.0](LICENSE)
+[简体中文](README.md) · English · .NET 10+ · [Release notes](doc/releases/1.2.0.md) · [Apache-2.0](LICENSE)
 
 **Mandarin speech recognition, Chinese speech synthesis, and telephony audio for .NET applications, with inference implemented in C# by default.**
 
@@ -14,12 +14,12 @@ The current scope covers specific Fun-ASR, FSMN VAD, and Chinese VITS models. It
 |---|---|
 | Speech recognition | Mandarin WAV/PCM transcription; fixed F16/FP32 encoder and Qwen3 Q8_0/FP32 decoder |
 | Live transcription UI | WebSocket, VAD segmentation, sliding-window previews, revisions, and cancellation of stale previews |
-| Chinese speech synthesis | 1 Huayan voice and 174 AISHELL3 speakers, 175 in total after installing both models; speed, volume, sample rate, and format controls |
+| Chinese speech synthesis | Huayan, optional 44.1 kHz Chinese and English MeloTTS voice, and 174 AISHELL3 speakers. Adjustable speed, volume, sample rate, and format |
 | Telephony audio | PCM16, G.711 PCMA/PCMU, and resampling for integration with an existing SIP/PJSIP media layer |
 | CPU acceleration | x64 AVX2/FMA/AVX-VNNI, ARM64 NEON/SDOT, and fallback paths when the relevant instructions are unavailable |
 | Optional GPU | Vulkan FP32 matrices, convolutions, and long-sequence attention; original Q8_0 projections; kernels selected by shape and device capabilities |
-| RK3568 (optional) | RKNN 2.3.2 runs encoder projections and an optional Mandarin draft head. The original Q8_0 decoder verifies every token on the CPU using NEON/SDOT. Huayan uses tiled FP32 convolution on ARM64. [Decoder latency and fast speech](doc/rk3568-decoder.md) · [ASR and TTS measurements](doc/rk3568-speech.md) · [NPU modes and precision](doc/rk3568-npu.md) |
-| Services and examples | HTTP/WebSocket APIs, browser microphone transcription, WAV upload, TTS playback, and downloads |
+| RK3568 / RK3588 (optional) | RKNN 2.3.2 runs encoder projections and an optional Mandarin draft head. The NPU and ARM64 SDOT can split the Q8_0 output projection in blocks while retaining the full vocabulary. The RK3588 supports up to three NPU cores. [Settings and measurements](doc/rockchip-asr-npu.md) · [RK3568 streaming load and latency](doc/rk3568-stream-scheduling.md) · [Decoder latency and fast speech](doc/rk3568-decoder.md) · [ASR and TTS measurements](doc/rk3568-speech.md) · [Precision](doc/rk3568-npu.md) |
+| Services and examples | HTTP/WebSocket APIs, continuous microphone transcription, incremental WAV results, TTS playback, and downloads |
 | Session management | Shared read-only weights, independent session workspaces, bounded queues, quotas, cancellation, and pooled buffers |
 
 ## Strengths and limitations
@@ -31,7 +31,7 @@ The current scope covers specific Fun-ASR, FSMN VAD, and Chinese VITS models. It
 | Performance | Optimized matrices, features, decoding, weight loading, grouped projections, and buffer reuse | The latest matched GPU/TTS native comparisons still show a gap; first requests, long recordings, and concurrent workloads need separate measurements |
 | Precision | Original BF16/FP32 weights can be expanded losslessly to FP32 GGUF; comparisons keep the same weight quantization | The existing F16 KV cache remains; GPU reductions are not guaranteed to match CPU results bit for bit; FP32 weights require more memory |
 | Live and telephony integration | VAD, previews, queues, and audio codec APIs are provided | Live recognition uses segmentation and re-encoding; incremental frame encoding, SIP signaling, RTP jitter buffering, and AEC are not implemented |
-| Platforms and languages | Hardware measurements cover Windows x64, Linux ARM64, and RK3568 NPU execution | Language validation covers Mandarin. Other languages, macOS, and other accelerators require separate testing |
+| Platforms and languages | Hardware measurements cover Windows x64, Linux ARM64, and both RK3568 and RK3588 NPUs | Language validation covers Mandarin. Other languages, macOS, and other accelerators require separate testing |
 
 TTS currently has no separate pitch, emotion, or voice-cloning API. Polyphonic characters, personal names, real-call accuracy, and sustained concurrency require validation on application-specific data. Call each model instance serially; adding sessions does not imply linear throughput scaling.
 
@@ -39,10 +39,10 @@ TTS currently has no separate pitch, emotion, or voice-cloning API. Polyphonic c
 
 ### Packages and models
 
-Install the core package [FunAsrNet](https://www.nuget.org/packages/FunAsrNet/1.1.0) and add [FunAsrNet.Vulkan](https://www.nuget.org/packages/FunAsrNet.Vulkan/1.1.0) for GPU inference.
+Install the core package [FunAsrNet](https://www.nuget.org/packages/FunAsrNet/1.2.0) and add [FunAsrNet.Vulkan](https://www.nuget.org/packages/FunAsrNet.Vulkan/1.2.0) for GPU inference.
 
 ```shell
-dotnet add package FunAsrNet --version 1.1.0
+dotnet add package FunAsrNet --version 1.2.0
 ```
 
 Requires .NET 10 or later; correctness regressions have also been run on .NET 11. **Model weights are not included in the NuGet packages.** Prepare weights and assets using the [model manifest and SHA-256 hashes](doc/models.md). See the [precision and export notes](doc/cpu-gpu-original-20261111.md) for original weights.
@@ -68,7 +68,7 @@ Console.WriteLine(result.Text);
 Install the extension package and attach the backend to the instance above before its first inference:
 
 ```shell
-dotnet add package FunAsrNet.Vulkan --version 1.1.0
+dotnet add package FunAsrNet.Vulkan --version 1.2.0
 ```
 
 ```csharp
@@ -91,7 +91,15 @@ var speech = tts.Synthesize("您好，欢迎致电。", speed: 1, seed: 1);
 AudioFile.WriteWave("speech.wav", speech, tts.NativeSampleRate);
 ```
 
-See the [TTS documentation](doc/tts.md) for AISHELL3 speaker selection, output formats, and parameters.
+With all three models installed, the web demo offers six voice previews and a searchable list of 174 AISHELL3 Mandarin speakers. See the [TTS documentation](doc/tts.md) for model setup, output formats, and parameters.
+
+CPU inference runs at the original precision without RKNN. On RK3568, set `Speech__AsrBackend=rk3568-fp16` and `Speech__MeloNpu=true` to switch between CPU and NPU waveform generation for MeloTTS in the demo. The NPU backend uses the original ONNX model and the board's `librknnrt.so` runtime. No conversion to `.rknn` is required. API clients opt in with `"useNpu":true`. [Streaming latency and character error rate](doc/rk3568-live.md) · [Voice previews and CPU/NPU utilization](doc/rk3568-voices.md)
+
+## Board measurements in 1.2.0
+
+On RK3588, four CPU threads transcribed a six-second clip in a median 0.904 s. Two CPU threads with three NPU cores used about 18% of total CPU capacity, with median times of 1.249 s and 1.391 s in two runs. [Latency and utilization](doc/benchmarks/20261213-rk3588/README.md)
+
+On RK3568, three real-time replays of a 70.47-second lecture had a median wait of 2.170 s from recording stop to final text. [Streaming and accuracy](doc/rk3568-stream-scheduling.md) · [Voices and synthesis times](doc/rk3568-voices.md)
 
 ## Performance in 1.1.0
 

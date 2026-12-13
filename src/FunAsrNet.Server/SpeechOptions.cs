@@ -17,8 +17,30 @@ public sealed class SpeechOptions
     /// 每个计算上下文的最大算子线程数。
     /// </summary>
     public int Threads { get; set; } = 4;
-    /// <summary>ASR 投影设备，可选 cpu、带残差补偿的 rk3568 或标准激活舍入的 rk3568-fp16。</summary>
+    /// <summary>转写算子的独立 CPU 线程数，留空时沿用 Threads。</summary>
+    public int? AsrThreads
+    {
+        get; set;
+    }
+    /// <summary>ASR 投影设备，可选 CPU 或经设备树核验的 RK3568、RK3588。</summary>
     public string AsrBackend { get; set; } = "cpu";
+    /// <summary>编码器可用的 NPU 核心数，留空时采用对应芯片的全部核心。</summary>
+    public int? NpuCores
+    {
+        get; set;
+    }
+    /// <summary>输出通道数达到此阈值时在 RK3588 上拆分为多个独立的矩阵。</summary>
+    public int NpuSplitMinChannels { get; set; } = 1536;
+    /// <summary>交给 NPU 的 Q8_0 词表块数，每块 4096 个词元，默认关闭。</summary>
+    public int NpuVocabBlocks
+    {
+        get; set;
+    }
+    /// <summary>允许 MeloTTS 请求在 RK3568 FP16 后端使用合成卷积加速。</summary>
+    public bool MeloNpu
+    {
+        get; set;
+    }
     /// <summary>
     /// 独立 ASR 解码上下文数量；RK3588 默认一个，多个会话在句段边界交错调度。
     /// </summary>
@@ -67,11 +89,22 @@ public sealed class SpeechOptions
         options.Models = configuration["models"] ?? options.Models;
         options.Lexicon = configuration["lexicon"] ?? options.Lexicon;
         options.Threads = configuration.GetValue<int?>("threads") ?? options.Threads;
-        if (options.AsrBackend is not ("cpu" or "rk3568" or "rk3568-fp16"))
+        if (options.MeloNpu && options.AsrBackend != "rk3568-fp16")
         {
-            throw new ArgumentException("Speech:AsrBackend 支持 cpu、rk3568 或 rk3568-fp16。");
+            throw new ArgumentException("Speech:MeloNpu 需要 Speech:AsrBackend=rk3568-fp16。");
         }
-        if (options.Threads is < 1 or > 64
+        if (options.AsrBackend is not ("cpu" or "rk3568" or "rk3568-fp16" or "rk3588" or "rk3588-fp16"))
+        {
+            throw new ArgumentException("Speech:AsrBackend 支持 cpu、rk3568、rk3568-fp16、rk3588 或 rk3588-fp16。");
+        }
+        bool wide = options.AsrBackend.StartsWith("rk3588", StringComparison.Ordinal);
+        if (options.NpuCores is < 1 || options.NpuCores > (wide ? 3 : 1) || options.NpuVocabBlocks is < 0 or > 37
+            || options.NpuSplitMinChannels is < 0 or > 4096
+            || options.AsrBackend == "cpu" && (options.NpuCores.HasValue || options.NpuVocabBlocks > 0))
+        {
+            throw new ArgumentException("请检查 NpuCores、NpuSplitMinChannels 和 NpuVocabBlocks 是否适用于当前转写设备。");
+        }
+        if (options.Threads is < 1 or > 64 || options.AsrThreads is < 1 or > 64
             || options.AsrWorkers is < 1 or > 4
             || options.TtsWorkers is < 1 or > 4
             || options.QueueCapacity is < 1 or > 64

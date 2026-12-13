@@ -27,6 +27,12 @@ internal static unsafe class RknnNative
     [DllImport("librknnrt.so", CallingConvention = CallingConvention.Cdecl)]
     internal static extern int rknn_matmul_set_dynamic_shape(ulong context, ref MatrixShape shape);
 
+    /// <summary>把独立矩阵上下文绑定到一颗计算核心。</summary>
+    /// <param name="context">已创建的矩阵上下文。</param>
+    /// <param name="mask">单核掩码，依次为一、二或四。</param>
+    [DllImport("librknnrt.so", CallingConvention = CallingConvention.Cdecl)]
+    internal static extern int rknn_matmul_set_core_mask(ulong context, int mask);
+
     /// <summary>与 RKNN 2.3.2 ARM64 矩阵配置 ABI 对应的值类型。</summary>
     [StructLayout(LayoutKind.Sequential)]
     internal struct MatrixInfo

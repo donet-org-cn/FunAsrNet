@@ -51,7 +51,7 @@ internal static class Arm64ProjectionChecks
             var sw = Enumerable.Range(0, data.Length / 32).Select(i => i % 5 == 0 ? 0 : rng.NextSingle() * 0.005f).ToArray();
             var w = new Weight("test", [width, rows]) { Quantized = data, Scales = sw };
             w.PrepareInterleaved();
-            foreach (int frames in new[] { 1, 2, 3, 4, 5, 6, 7, 8, 13, 17, 18, 26 })
+            foreach (int frames in new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 24, 26, 30, 31, 32 })
             {
                 float[] x = Enumerable.Range(0, frames * width).Select(i => i >= 32 && i < 64 ? 0f : rng.NextSingle() - 0.5f).ToArray();
                 var q = new sbyte[x.Length];

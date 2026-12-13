@@ -10,8 +10,8 @@ Independent C#/.NET 10 speech inference for fixed Fun-ASR speech recognition and
 | `FunAsrNet.Vulkan` | Optional Vulkan GPU backend; depends on `FunAsrNet` |
 
 ```shell
-dotnet add package FunAsrNet --version 1.1.0
-dotnet add package FunAsrNet.Vulkan --version 1.1.0
+dotnet add package FunAsrNet --version 1.2.0
+dotnet add package FunAsrNet.Vulkan --version 1.2.0
 ```
 
 Requires .NET 10 or later. The CPU package has no native inference dependency. The GPU package requires a compatible installed Vulkan driver; it does not bundle a driver, CUDA, ONNX Runtime or model weights.
@@ -49,7 +49,7 @@ The input to inference is mono float32 PCM at 16 kHz. Keep the backend alive unt
 
 ## Optional RK3568 inference
 
-On RK3568 Linux ARM64, the core package exposes `Rk3568EncoderBackend`. The RKNN runtime, optional ARM64 kernels and Mandarin draft weights are separate deployment assets. The default managed CPU path works without them. The draft head proposes tokens on the NPU and the original Q8_0 decoder verifies them on the CPU. Dense speech can still take more than three seconds to transcribe. See [setup and measured latency](https://github.com/donet-org-cn/FunAsrNet/blob/v1.1.0/doc/rk3568-decoder.md).
+On RK3568 and RK3588 Linux ARM64, the core package exposes `Rk3568EncoderBackend` with optional NPU acceleration for the encoder and part of the Q8_0 vocabulary projection. RK3588 supports up to three NPU cores. The RKNN runtime, optional ARM64 kernels and Mandarin draft weights are separate deployment assets. The default managed CPU path works without them. See [configuration and measurements](https://github.com/donet-org-cn/FunAsrNet/blob/v1.2.0/doc/rockchip-asr-npu.md).
 
 ## Model and precision scope
 

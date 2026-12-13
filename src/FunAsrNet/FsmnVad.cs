@@ -183,10 +183,70 @@ public sealed class PhoneEndpoint(int silenceMilliseconds = 600, int maxSegmentM
     private readonly int[] _votes = new int[20];
     private int _voteAt, _sum, _silence, _speech;
     private long _frame, _previousEnd, _start = -1;
+    private int _bestPause;
+    private bool _shortened, _hadPause;
+    private long _split;
+
+    /// <summary>仅网页长语音在句中停顿处提前提交，原有端点策略保持不变。</summary>
+    internal bool Adaptive
+    {
+        get; init;
+    }
+
+    /// <summary>按静音开始前的有效句长选择阈值，避免在同一次停顿中改变预判边界。</summary>
+    private int SilenceThreshold
+    {
+        get
+        {
+            int threshold = Math.Max(1, silenceMilliseconds / 10 - 15);
+            if (!Adaptive)
+            {
+                return threshold;
+            }
+
+            long frames = _frame - _silence - _start;
+            return Math.Min(threshold, frames switch
+            {
+                // 连续朗读后的首次换气可能位于短语内部，等待更明确的停顿。
+                >= 500 when !_hadPause => threshold,
+                >= 580 => 16,
+                >= 525 => 20,
+                // 两段紧接且中间没有换气时，让较长的连续语音在最近一次停顿结束。
+                >= 400 when _shortened && _start == _previousEnd && !_hadPause => 18,
+                >= 400 => 26,
+                >= 300 when !_shortened || _start == _previousEnd => 26,
+                // 连续说话且已经多次换气，避免仍按完整静音阈值等待到八秒强切。
+                >= 320 when _hadPause => 32,
+                >= 180 when _shortened && _start == _previousEnd && _hadPause => 36,
+                _ => threshold
+            });
+        }
+    }
+
+    /// <summary>保留短促句尾。预判和真实端点均使用下一帧的位置计算同一边界。</summary>
+    private long PauseEnd
+    {
+        get
+        {
+            // 多次换气的短句将多余静音留给下一段，避免挤占下一句的起声缓冲。
+            int tail = Adaptive && _shortened && _hadPause && _frame - _silence - _start is >= 320 and < 400
+                && _start > _previousEnd ? 5 : 10;
+            return Math.Max(_start + 1, _frame - _silence + Math.Min(_silence - 1, tail));
+        }
+    }
+
     /// <summary>
     /// 当前未闭合语音句段的起始采样位置；无活动句段时为 -1。
     /// </summary>
     public long ActiveStartSample => _start < 0 ? -1 : _start * 160;
+
+    /// <summary>当前静音已经连续持续的帧数，每帧 10 毫秒。</summary>
+    internal int SilentFrames => _silence;
+
+    /// <summary>若静音持续到阈值，预测 Step 将返回的边界。此时帧计数已指向下一帧。</summary>
+    internal SpeechSegment? Anticipated => _start >= 0 && _silence >= (Adaptive && _frame - _start >= 300 ? 20 : 30) && silenceMilliseconds >= 500
+        ? new SpeechSegment(ActiveStartSample, PauseEnd * 160)
+        : null;
 
     /// <summary>
     /// 推进一帧端点判定，并在满足结束条件时返回完整句段。
@@ -218,7 +278,16 @@ public sealed class PhoneEndpoint(int silenceMilliseconds = 600, int maxSegmentM
 
         if (change == 3 && _start < 0)
         {
-            _start = Math.Max(_previousEnd, Math.Max(0, _frame - 40));
+            _start = Math.Max(_previousEnd, _frame - 40);
+            // 特征帧按六帧一组拼接。长静音后或两句间空隙不足一组时，补回最多半组起声上下文。
+            if (Adaptive && _previousEnd > 0 && (!_shortened || _start - _previousEnd < 6))
+            {
+                _start = Math.Max(_previousEnd, _start - 3);
+            }
+        }
+        else if (change == 3 && _silence >= 10)
+        {
+            _hadPause = true;
         }
 
         if (change != 0)
@@ -230,21 +299,38 @@ public sealed class PhoneEndpoint(int silenceMilliseconds = 600, int maxSegmentM
             ++_silence;
         }
 
-        SpeechSegment? result = null;
-        if (_start >= 0)
+        ++_frame;
+        if (_start < 0)
         {
-            int threshold = Math.Max(1, silenceMilliseconds / 10 - 15);
-            if (_silence >= threshold)
-            {
-                result = Emit(Math.Max(_start + 1, _frame - Math.Max(0, threshold - 11)));
-            }
-            else if ((_frame - _start + 1) * 10 >= maxSegmentMilliseconds)
-            {
-                result = Emit(_frame);
-            }
+            return null;
+        }
+        if (_silence >= SilenceThreshold)
+        {
+            _shortened = Adaptive && _silence < Math.Max(1, silenceMilliseconds / 10 - 15);
+            return Emit(PauseEnd);
+        }
+        if (!Adaptive)
+        {
+            return (_frame - _start) * 10 >= maxSegmentMilliseconds ? Emit(_frame - 1) : null;
         }
 
-        ++_frame;
+        // 保存较晚的短停顿。当说话人一直不停时，回到停顿中间切句，后半段沿用当前 VAD 状态。
+        if (_frame - _start - _silence >= 500 && _silence >= Math.Max(10, _bestPause))
+        {
+            _bestPause = _silence;
+            _split = _frame - _silence / 2;
+        }
+        if ((_frame - _start) * 10 < Math.Min(_silence >= 16 ? 8800 : 8000, maxSegmentMilliseconds))
+        {
+            return null;
+        }
+
+        long split = _bestPause > 0 ? _split : _frame;
+        var result = new SpeechSegment(_start * 160, split * 160);
+        _previousEnd = _start = split;
+        _shortened = true;
+        _hadPause = false;
+        _bestPause = 0;
         return result;
     }
 
@@ -253,7 +339,21 @@ public sealed class PhoneEndpoint(int silenceMilliseconds = 600, int maxSegmentM
     /// </summary>
     /// <param name="totalSamples">已经接收的 16 kHz 采样总数。</param>
     /// <returns>待闭合的末尾句段；没有语音时为空。</returns>
-    public SpeechSegment? Flush(long totalSamples) => _start >= 0 ? Emit((totalSamples + 159) / 160) : null;
+    public SpeechSegment? Flush(long totalSamples)
+    {
+        if (_start < 0)
+        {
+            return null;
+        }
+        long end = (totalSamples + 159) / 160;
+        // 停录时已经安静至少 300 ms 且没有新的起声趋势，沿用提前解码的同一边界。
+        // 若末尾仍有持续的语音票，即使还不足以触发新句，也必须保留至最后一个样本。
+        if (Adaptive && _silence >= 30 && _sum <= 2 && Anticipated.HasValue)
+        {
+            end = Math.Min(end, PauseEnd);
+        }
+        return Emit(end);
+    }
     /// <summary>
     /// 结束当前句段并更新端点检测状态。
     /// </summary>
@@ -263,6 +363,8 @@ public sealed class PhoneEndpoint(int silenceMilliseconds = 600, int maxSegmentM
     {
         var result = new SpeechSegment(_start * 160, end * 160);
         _previousEnd = end;
+        _hadPause = false;
+        _bestPause = 0;
         _start = -1;
         _sum = 0;
         _silence = 0;

@@ -27,7 +27,11 @@ public static class Program
         SpeechOptions configuration = SpeechOptions.Load(builder.Configuration);
         var timer = Stopwatch.StartNew();
         await using var runtime = new SpeechRuntime(configuration);
+        builder.Services.AddSingleton<DeviceTelemetry>();
+        builder.Services.AddHostedService(services => services.GetRequiredService<DeviceTelemetry>());
         var app = builder.Build();
+        var telemetry = app.Services.GetRequiredService<DeviceTelemetry>();
+        app.MapGet("/device/stream", context => telemetry.StreamAsync(context, runtime));
         app.Logger.LogInformation("FunAsrNet 模型已就绪，加载及预热 {Seconds:F2} 秒，NEON={Neon}，SDOT={Sdot}", timer.Elapsed.TotalSeconds, AdvSimd.IsSupported, Dp.IsSupported);
         app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(20) });
         app.UseDefaultFiles();
@@ -42,11 +46,20 @@ public static class Program
                 runtime = Environment.Version.ToString(),
                 engine = runtime.Npu?.Name ?? "pure-csharp",
                 npuRuns = runtime.Npu?.DeviceRuns ?? 0,
+                decoderNpuRuns = runtime.Npu?.DecoderRuns ?? 0,
+                npuCores = runtime.Npu?.Cores ?? 0,
+                npuSplitMinChannels = runtime.Npu?.SplitMinChannels,
+                npuVocabBlocks = runtime.Npu?.VocabBlocks ?? 0,
+                q8Eight = Arm64Kernels.UseEight,
                 npuWeightBytes = runtime.Npu?.CachedWeightBytes ?? 0,
                 npuDraft = runtime.Npu?.DraftEnabled ?? false,
+                meloNpu = runtime.MeloAccelerated,
+                meloNpuRuns = runtime.Npu?.MeloRuns ?? 0,
+                meloNpuWeightBytes = runtime.Npu?.MeloBytes ?? 0,
                 neon = AdvSimd.IsSupported,
                 sdot = Dp.IsSupported,
                 threads = configuration.Threads,
+                asrThreads = configuration.AsrThreads ?? configuration.Threads,
                 asrBusy = runtime.Asr.ActiveCount + runtime.Asr.QueuedCount > 0,
                 ttsBusy = runtime.Tts.ActiveCount + runtime.Tts.QueuedCount > 0,
                 activeSessions = configuration.MaxSessions - runtime.Sessions.CurrentCount,

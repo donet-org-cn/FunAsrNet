@@ -5,6 +5,28 @@ namespace FunAsrNet;
 /// <summary>Linux ARM64 下按四帧重排解码器激活，单帧直接使用原缓冲。</summary>
 public sealed partial class TensorMath
 {
+    /// <summary>调度状态只属于单个串行识别上下文，设备权重可由多个会话共用。</summary>
+    internal enum StreamMode
+    {
+        /// <summary>使用请求的完整线程预算。</summary>
+        Default,
+        /// <summary>收音期间让出一个主机线程。</summary>
+        Listening,
+        /// <summary>已有等待句段或结束录音，优先降低延迟。</summary>
+        CatchUp
+    }
+
+    /// <summary>每次核验开始前更新，退出时复原。</summary>
+    internal StreamMode StreamSchedule
+    {
+        get; set;
+    }
+
+    /// <summary>追赶积压时缩小设备前缀，减少主机等待回读的时间。</summary>
+    /// <param name="blocks">后端已经分配的词表块数。</param>
+    /// <returns>本批次实际使用的完整块数。</returns>
+    internal int ActiveVocabBlocks(int blocks) => StreamSchedule == StreamMode.CatchUp ? Math.Min(10, blocks) : blocks;
+
     /// <summary>量化各帧并在多投影之间共享同一次打包，浮点运算顺序不变。</summary>
     /// <param name="input">行主序解码器输入。</param>
     /// <param name="frames">输入帧数。</param>
@@ -40,7 +62,27 @@ public sealed partial class TensorMath
         try
         {
             PackArm64Rows(input, width, frames, q.AsSpan(0, length), scales.AsSpan(0, length / 32));
-            MultiplyArm64Rows(q, scales, weights, outputs, frames, width, blocks, tile);
+            int skip = 0;
+            Task<int>? pending = null;
+            if (weights.Length == 1 && FloatBackend is Rk3568EncoderBackend { VocabBlocks: > 0 } device
+                && device.CanSplitVocabulary(weights[0], frames))
+            {
+                int active = ActiveVocabBlocks(device.VocabBlocks);
+                skip = active * Rk3568EncoderBackend.VocabTile / tile;
+                pending = Task.Run(() => device.ProjectVocabulary(weights[0], input, frames, outputs[0], active));
+            }
+            try
+            {
+                MultiplyArm64Rows(q, scales, weights, outputs, frames, width, blocks, tile, skip);
+            }
+            finally
+            {
+                // 工作区输出归还之前必须收回所有设备任务，即使 CPU 算子失败。
+                if (pending is not null)
+                {
+                    Rk3568EncoderBackend.AddThreadRuns(pending.GetAwaiter().GetResult());
+                }
+            }
             return true;
         }
         finally
@@ -98,12 +140,14 @@ public sealed partial class TensorMath
     /// <param name="width">输入通道数。</param>
     /// <param name="blocks">任务总数。</param>
     /// <param name="tile">每个任务负责的连续输出通道数。</param>
-    private unsafe void MultiplyArm64Rows(sbyte[] q, float[] scales, Weight[] weights, float[][] outputs, int frames, int width, int blocks, int tile)
+    /// <param name="skip">已分给设备的前缀块数。</param>
+    private unsafe void MultiplyArm64Rows(sbyte[] q, float[] scales, Weight[] weights, float[][] outputs, int frames, int width, int blocks, int tile, int skip)
     {
         int groups = width / 32;
         int step = frames > 4 && (width >= 2048 || frames <= 12) ? 8 : tile;
-        For(blocks, block =>
+        For(blocks - skip, block =>
         {
+            block += skip;
             int i = 0;
             while (block >= weights[i].Rows / tile)
             {
@@ -117,6 +161,15 @@ public sealed partial class TensorMath
                 for (int r = 0; r < tile; r += step)
                 {
                     int t = 0;
+                    if (Arm64Kernels.UseEight)
+                    {
+                        for (; t + 5 < frames; t += 8)
+                        {
+                            int shape = (Math.Min(8, frames - t) << 16) | (step / 4);
+                            Arm64Kernels.Eight(pw + r * width, ps + r * groups, px + t * width, psc + t * groups,
+                                py + t * w.Rows + r, groups, shape, w.Rows * sizeof(float));
+                        }
+                    }
                     for (; t + 1 < frames; t += 4)
                     {
                         int shape = (Math.Min(4, frames - t) << 16) | (step / 4);
@@ -130,6 +183,6 @@ public sealed partial class TensorMath
                     }
                 }
             }
-        });
+        }, ShortWait || skip != 0);
     }
 }

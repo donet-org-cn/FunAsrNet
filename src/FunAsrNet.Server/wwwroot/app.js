@@ -55,8 +55,103 @@ async function health() {
     $("health").classList.remove("ok");
   }
 }
+// 深链接和较长的合成面板会把设备卡片滚出视口，在顶端保留三项实时读数。
+const compact = document.querySelector(".device-strip");
+const summary = document.querySelector(".device");
+const refreshStrip = () => {
+  compact.classList.toggle("visible", summary.getBoundingClientRect().bottom <= 0);
+};
+window.addEventListener("scroll", refreshStrip, { passive: true });
+window.addEventListener("resize", refreshStrip);
+refreshStrip();
+let lastSnapshot = 0;
+let telemetry;
+let previousRuns = null;
+const mhz = (value) => value == null ? "" : `${value} MHz`;
+const percent = (value) => `${Number(value).toFixed(1)}%`;
+/**
+ * 更新单项负载，区分缺少数据与实际空闲。
+ * @param id 设备指标名称
+ * @param value 使用百分比
+ * @param detail 频率或使用容量
+ */
+function meter(id, value, detail = "") {
+  const label = value == null ? "—" : percent(value);
+  $(id + "-value").textContent = label;
+  $(id + "-mini").textContent = label;
+  $(id + "-detail").textContent = detail || (value == null ? "暂无读数" : "");
+  $(id + "-bar").style.width = (value ?? 0) + "%";
+}
+/** 订阅设备状态，连接断开时清空过期计数。 */
+function subscribe() {
+  if (document.hidden || telemetry || !window.EventSource) return;
+  telemetry = new EventSource("/device/stream");
+  telemetry.onmessage = (event) => {
+    const { device, sessions, queued, asrBusy, ttsBusy, npuRuns, decoderNpuRuns, meloNpuRuns } = JSON.parse(event.data);
+    lastSnapshot = performance.now();
+    const { cpu, serviceCpu, cpuMHz, npu, npuPeak, npuMHz, usedKiB, totalKiB } = device;
+    meter("cpu", cpu, [
+      "整机", serviceCpu == null ? "" : `本服务 ${percent(serviceCpu)}`, mhz(cpuMHz),
+    ].filter(Boolean).join(" · "));
+    meter("npu", npu, [
+      mhz(npuMHz),
+      device.npuPerCore?.length > 1 ? `各核 ${device.npuPerCore.map(percent).join(" / ")}` : npuPeak == null ? "" : `峰值 ${npuPeak}%`,
+    ].filter(Boolean).join(" · "));
+    // 设备负载有独立的统计窗口。用计数差值展示两次推送间实际完成的矩阵调用。
+    const activity = $("npu-activity");
+    activity.hidden = npuRuns == null;
+    if (npuRuns != null) {
+      const next = [npuRuns, meloNpuRuns ?? 0, decoderNpuRuns ?? 0];
+      const delta = next.map((x, i) => previousRuns && x >= previousRuns[i] ? x - previousRuns[i] : null);
+      activity.textContent = delta.includes(null)
+        ? "NPU 已连接 · 正在统计调用"
+        : `本次更新 · NPU 转写 ${delta[0]} 次${delta[2] ? `（含解码 ${delta[2]} 次）` : ""} · 合成 ${delta[1]} 次`;
+      previousRuns = next;
+    } else previousRuns = null;
+    const gib = (kib) => (kib / 1048576).toFixed(2);
+    meter("ram", totalKiB ? 100 * usedKiB / totalKiB : null,
+      totalKiB ? `${gib(usedKiB)} / ${gib(totalKiB)} GiB` : "");
+    status("device-state", "● 每秒更新");
+    $("device-state").classList.add("online");
+    status("device-time", new Date(device.timestamp).toLocaleTimeString("zh-CN", {hour12: false}));
+    status("device-work", `会话 ${sessions} · 排队 ${queued}`);
+    const work = [asrBusy && "识别中", ttsBusy && "合成中"].filter(Boolean);
+    status("health", `● 设备在线 · ${work.join(" / ") || "已就绪"}`);
+    $("health").classList.add("ok");
+  };
+  telemetry.onerror = resetMeters;
+}
+/** 断网时避免继续展示过期的负载数据。 */
+function resetMeters() {
+  lastSnapshot = 0;
+  previousRuns = null;
+  $("npu-activity").hidden = true;
+  for (const id of ["cpu", "npu", "ram"]) meter(id, null);
+  $("device-state").classList.remove("online");
+  status("device-state", window.EventSource ? "等待重新连接" : "浏览器不支持实时推送");
+  status("device-work", "暂无实时数据");
+  status("device-time", "");
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    telemetry?.close();
+    telemetry = null;
+    resetMeters();
+  } else subscribe();
+});
 health();
-setInterval(health, 10000);
+if (!window.EventSource) resetMeters();
+subscribe();
+setInterval(() => {
+  if (document.hidden || (lastSnapshot && performance.now() - lastSnapshot < 4500)) return;
+  if (lastSnapshot || telemetry?.readyState === 2) {
+    telemetry?.close();
+    telemetry = null;
+    resetMeters();
+    subscribe();
+  }
+  health();
+}, 5000);
 const secure = window.isSecureContext && !!navigator.mediaDevices?.getUserMedia;
 if (!secure) {
   $("secure-note").hidden = false;
@@ -78,6 +173,10 @@ if (!secure) {
  * 按本页面当前操作更新按钮状态，避免重复提交。
  */
 function buttons() {
+  $("live-words").disabled = !!current;
+  $("pause-only").disabled = !!current;
+  $("mic-enhance").disabled = !!current;
+  $("wav-words").disabled = wavBusy;
   $("mic-start").disabled = !secure || !!current || wavBusy;
   $("sample-start").disabled = !!current || wavBusy;
   $("live-stop").disabled = !current || current.stopping;
@@ -85,6 +184,17 @@ function buttons() {
     wavBusy || !!current || !$("wav-file").files.length;
 }
 buttons();
+/**
+ * 校验本次请求的专名提示，避免在 URL 或浏览器存储中留下热词。
+ * @param id 热词输入框
+ */
+function hotwords(id) {
+  const words = [...new Set($(id).value.split(/[,，、]/).map((w) => w.trim()).filter(Boolean))];
+  if (words.length > 8 || words.some((w) => w.length > 16 ||
+      !/^[\p{L}\p{Nd} .+-]+$/u.test(w) || !/[\p{L}\p{Nd}]/u.test(w)))
+    throw Error("最多 8 个热词，每个最多 16 字。支持文字、数字、空格、加号、连字符和点。");
+  return words.join(",");
+}
 /**
  * 提取服务错误说明。
  * @param r HTTP 响应对象
@@ -112,9 +222,10 @@ function sendAudio(s, bytes) {
     return;
   }
   s.ws.send(bytes);
-  s.sent += bytes.byteLength / 2 / s.rate;
+  s.sentSamples += bytes.byteLength / 2;
+  const sent = s.sentSamples / s.rate;
   $("live-clock").textContent =
-    `${String(Math.floor(s.sent / 60)).padStart(2, "0")}:${String(Math.floor(s.sent % 60)).padStart(2, "0")}`;
+    `${String(Math.floor(sent / 60)).padStart(2, "0")}:${String(Math.floor(sent % 60)).padStart(2, "0")}`;
 }
 /**
  * 停止采集并释放音频节点和媒体设备。
@@ -165,6 +276,9 @@ async function connect(s) {
     codec: "pcm16",
     rate: s.rate,
     partials: "true",
+    live: "true",
+    adaptive: "true",
+    pauseOnly: String($("pause-only").checked),
     silenceMs: "900",
   });
   s.ws = new WebSocket(endpoint);
@@ -190,26 +304,55 @@ async function connect(s) {
       const data = JSON.parse(event.data);
       if (data.event === "ready") {
         clearTimeout(timeout);
+        if (s.words) s.ws.send(JSON.stringify({ event: "config", hotwords: s.words }));
         resolve();
         return;
       }
       if (data.event === "partial" || data.event === "final") {
+        const scroll = $("live-scroll");
+        const follow = scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop < 48;
         if (data.text) $("live-placeholder").hidden = true;
-        if (data.event === "partial") $("live-partial").textContent = data.text;
-        else {
-          s.final.push(data.text);
-          $("live-final").textContent = s.final.filter(Boolean).join("\n");
+        if (data.event === "partial") {
+          const verified = data.inferenceSeconds == null;
+          if (!verified || !s.preview?.startsWith(data.text)) {
+            s.preview = verified ? "" : data.text;
+            $("live-partial").textContent = verified ? data.text : "预览 · " + data.text;
+          }
+        } else {
+          s.preview = "";
+          if (data.text) {
+            const last = s.lastText;
+            const separator = last && data.audioStartSeconds - s.lastEnd > 0.8
+              ? "\n"
+              : /[a-z0-9]$/i.test(last ?? "") && /^[a-z0-9]/i.test(data.text) ? " " : "";
+            s.hasText = true;
+            s.lastText = data.text;
+            $("live-final").append(document.createTextNode(separator + data.text));
+          }
+          s.lastEnd = data.audioEndSeconds;
           $("live-partial").textContent = "";
         }
-        $("live-metrics").textContent =
-          `最近${data.event === "partial" ? "预览" : "完整句"}识别耗时 ${seconds(data.inferenceSeconds)} · 音频 ${Number(data.audioStartSeconds).toFixed(1)}–${Number(data.audioEndSeconds).toFixed(1)} 秒`;
+        if (follow) scroll.scrollTop = scroll.scrollHeight;
+        const t = data.timing;
+        const metrics = $("live-metrics");
+        if (data.event === "partial") {
+          metrics.textContent = data.inferenceSeconds == null
+            ? "正在确认整句…"
+            : "正在聆听 · 预览会随下文更新";
+        } else if (t) {
+          metrics.textContent = `已确认至 ${seconds(data.audioEndSeconds)} · 等待 ${seconds(t.endpointSeconds + t.waitSeconds)} · 编码 ${seconds(t.encoderSeconds)} · 解码 ${seconds(t.decoderSeconds)}${t.precomputed ? "（提前计算）" : ""}`
+            + (t.npuRuns == null ? "" : ` · 本段 NPU ${t.npuRuns} 次`)
+            + (t.decoderNpuRuns ? `（含解码 ${t.decoderNpuRuns} 次）` : "");
+        } else {
+          metrics.textContent = `最近${data.event === "partial" ? "预览" : "完整句"}识别耗时 ${seconds(data.inferenceSeconds)} · 音频 ${Number(data.audioStartSeconds).toFixed(1)}–${Number(data.audioEndSeconds).toFixed(1)} 秒`;
+        }
       }
       if (data.event === "done") {
         s.done = true;
         $("live-partial").textContent = "";
         status(
           "live-status",
-          s.final.some(Boolean) ? "转写完成" : "已结束，未检测到可识别语音",
+          s.hasText ? "转写完成" : "已结束，未检测到可识别语音",
         );
         if (s.stopTime)
           $("live-metrics").textContent +=
@@ -226,15 +369,19 @@ async function connect(s) {
  */
 async function begin(sample) {
   if (current || wavBusy) return;
-  const s = { sent: 0, final: [], stopping: true, rate: 16000 };
+  const s = { sentSamples: 0, hasText: false, stopping: true, rate: 16000 };
   current = s;
   $("live-final").textContent = "";
   $("live-partial").textContent = "";
   $("live-placeholder").hidden = false;
   $("live-clock").textContent = "00:00";
+  $("live-metrics").textContent = $("pause-only").checked
+    ? "低占用模式 · 停顿或结束录音后确认句子。"
+    : "预览文字可能修订，复制时仅保留完整句。";
   status("live-status", sample ? "正在加载样例…" : "正在申请麦克风权限…");
   buttons();
   try {
+    s.words = hotwords("live-words");
     let bytes;
     if (sample) {
       const r = await fetch("/sample.wav");
@@ -242,11 +389,15 @@ async function begin(sample) {
       const wav = await r.arrayBuffer();
       bytes = new Uint8Array(wav, 44);
     } else {
+      // 安静近讲优先保留自然停顿，避免自动增益放大句间底噪。
+      const enhance = $("mic-enhance").checked;
       s.stream = await navigator.mediaDevices.getUserMedia({
         audio: {
           channelCount: 1,
-          echoCancellation: true,
-          noiseSuppression: true,
+          sampleRate: { ideal: 48000 },
+          echoCancellation: enhance,
+          noiseSuppression: enhance,
+          autoGainControl: enhance,
         },
         video: false,
       });
@@ -254,7 +405,13 @@ async function begin(sample) {
         await releaseAudio(s);
         return;
       }
-      s.ctx = new AudioContext();
+      // 固定采集图的目标采样率，避免由扬声器的默认频率决定上行音频格式。
+      try {
+        s.ctx = new AudioContext({ sampleRate: 48000 });
+      } catch (error) {
+        if (error.name !== "NotSupportedError") throw error;
+        s.ctx = new AudioContext();
+      }
       s.rate = s.ctx.sampleRate;
       await s.ctx.resume();
       await s.ctx.audioWorklet.addModule("/capture.js");
@@ -366,6 +523,35 @@ $("wav-file").onchange = () => {
   status("wav-status", "选择文件后开始");
   buttons();
 };
+/**
+ * 增量解码 UTF-8 并按行显示已完成的文件转写片段，连接中断时保留已经返回的文字。
+ * @param response 长录音的分段响应
+ */
+async function readTranscription(response) {
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let pending = "", result;
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      const lines = (pending + value).split("\n");
+      pending = lines.pop();
+      for (const line of lines) {
+        if (!line) continue;
+        const data = JSON.parse(line);
+        if (data.event === "done") result = data;
+        if (data.event !== "segment") continue;
+        $("wav-text").textContent = data.text;
+        $("wav-text").classList.remove("placeholder");
+        status("wav-status", `已识别 ${data.endSeconds.toFixed(1)} / ${data.audioSeconds.toFixed(1)} 秒`);
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  if (!result) throw Error("识别中断，当前仅显示已完成的部分。");
+  return result;
+}
 $("wav-submit").onclick = async () => {
   const file = $("wav-file").files[0];
   if (!file || current || wavBusy) return;
@@ -376,21 +562,29 @@ $("wav-submit").onclick = async () => {
   wavBusy = true;
   buttons();
   status("wav-status", "上传并识别中…");
+  $("wav-metrics").textContent = "长录音将逐段返回。";
   $("wav-text").textContent = "";
   const started = performance.now();
   try {
-    const r = await fetch("/asr/wav", {
+    const words = hotwords("wav-words");
+    const headers = { "Content-Type": "audio/wav", Accept: "application/x-ndjson" };
+    if (words) headers["X-ASR-Hotwords"] = encodeURIComponent(words);
+    const r = await fetch("/asr/wav?adaptive=true", {
       method: "POST",
-      headers: { "Content-Type": "audio/wav" },
+      headers,
       body: file,
     });
     if (!r.ok) throw Error(await responseError(r));
-    const data = await r.json();
+    const data = r.headers.get("content-type")?.includes("application/x-ndjson")
+      ? await readTranscription(r)
+      : await r.json();
     $("wav-text").textContent = data.text || "未识别到文本";
     $("wav-text").classList.remove("placeholder");
     status("wav-status", "转写完成");
     $("wav-metrics").textContent =
-      `音频 ${seconds(data.audioSeconds)} · 识别 ${seconds(data.inferenceSeconds)} · RTF ${Number(data.realTimeFactor).toFixed(3)} · 含上传总耗时 ${seconds((performance.now() - started) / 1000)}`;
+      `音频 ${seconds(data.audioSeconds)} · 识别 ${seconds(data.inferenceSeconds)} · RTF ${Number(data.realTimeFactor).toFixed(3)} · 含上传总耗时 ${seconds((performance.now() - started) / 1000)}`
+      + (data.npuRuns == null ? "" : ` · 编码 ${seconds(data.encoderSeconds)} · 解码 ${seconds(data.decoderSeconds)} · 全文 NPU ${data.npuRuns} 次`)
+      + (data.decoderNpuRuns ? `（含解码 ${data.decoderNpuRuns} 次）` : "");
   } catch (e) {
     status("wav-status", e.message, true);
   } finally {
@@ -409,6 +603,24 @@ count();
 $("tts-text").oninput = count;
 
 let ttsSpeakerId = null;
+let previewBusy = false;
+const previewText = "你好，今天过得怎么样？";
+const previewClips = new Map();
+const previewPlayer = $("tts-preview-player");
+let previewVersion = 0;
+
+/** 切换声音时停止旧试听，过期响应不得替换当前声源。 */
+function stopPreview() {
+  previewVersion++;
+  previewPlayer.pause();
+  previewPlayer.removeAttribute("src");
+  previewPlayer.hidden = true;
+  $("tts-preview-status").textContent = previewText;
+}
+
+previewPlayer.onplay = () => $("tts-player").pause();
+$("tts-player").onplay = () => previewPlayer.pause();
+
 /** 从服务读取实际安装的音色，避免示例展示不存在的发音人。 */
 async function loadVoices() {
   $("tts-submit").disabled = true;
@@ -424,12 +636,105 @@ async function loadVoices() {
       option.textContent = voice.name;
       select.append(option);
     }
-    select.value = metadata.voices.some((voice) => voice.id === "aishell3")
-      ? "aishell3"
-      : metadata.defaults.voiceId;
+    select.value = ["melo-zh", "aishell3"].find((id) =>
+      metadata.voices.some((voice) => voice.id === id),
+    ) ?? metadata.defaults.voiceId;
+    const speeds = new Map([["melo-zh", "0.92"]]);
     if (!select.value) throw Error("服务没有可用的发音人。");
     const rememberedSpeakers = new Map();
     let currentVoice;
+    const library = new Map(metadata.voices.map((voice) => [voice.id, voice]));
+    const presets = [
+      ["melo-zh", 0, "MeloTTS 女声"],
+      ["huayan-medium", 0, "华严"],
+      ["aishell3", 25, "普通话 025"],
+      ["aishell3", 31, "普通话 031"],
+      ["aishell3", 75, "普通话 075"],
+      ["aishell3", 173, "普通话 173"],
+    ];
+    for (const [id, number, name] of presets) {
+      const voice = library.get(id);
+      const speaker = voice?.speakers.find((item) => item.id === number);
+      if (!speaker) continue;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.voice = id;
+      button.dataset.speaker = String(number);
+      button.textContent = name;
+      const info = document.createElement("small");
+      info.textContent = `${voice.sampleRate / 1000} kHz · ${id === "melo-zh" ? "中英" : id === "aishell3" ? "电话" : "中文"}`;
+      button.append(info);
+      button.onclick = () => {
+        rememberedSpeakers.set(id, number);
+        select.value = id;
+        updateSpeakers();
+      };
+      $("tts-presets").append(button);
+    }
+    $("tts-choices").hidden = $("tts-presets").childElementCount < 2;
+    const multi = library.get("aishell3");
+    if (multi?.speakers.length > 1) {
+      const link = $("tts-all-voices");
+      link.hidden = false;
+      link.textContent = `查看全部 ${multi.speakers.length} 位普通话发音人 ↓`;
+      link.onclick = () => {
+        select.value = multi.id;
+        updateSpeakers();
+        $("tts-speaker-search").focus({ preventScroll: true });
+        $("tts-picker").scrollIntoView({ block: "start" });
+      };
+    }
+    // 只缓存当前页面内的固定公开试听句，用户输入始终按生成按钮发出。
+    $("tts-preview").onclick = async () => {
+      if (ttsBusy || previewBusy || ttsSpeakerId === null) return;
+      const voice = currentVoice;
+      const speakerId = ttsSpeakerId;
+      const useNpu = voice.id === "melo-zh" && metadata.meloNpu && $("tts-backend").value === "npu";
+      const key = [voice.id, speakerId, useNpu].join("/");
+      const version = ++previewVersion;
+      const request = {
+        voiceId: voice.id, speakerId, text: previewText, sampleRate: voice.sampleRate,
+        speed: voice.id === "melo-zh" ? 0.92 : 1, format: "wav", useNpu,
+        natural: voice.id === "huayan-medium",
+      };
+      previewBusy = true;
+      $("tts-preview").disabled = $("tts-submit").disabled = true;
+      $("tts-player").pause();
+      $("tts-preview-status").textContent = "正在准备试听…";
+      try {
+        if (!previewClips.has(key)) {
+          const response = await fetch("/tts", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(request),
+          });
+          if (!response.ok) throw Error(await responseError(response));
+          const blob = await response.blob();
+          if (version !== previewVersion) return;
+          if (previewClips.size >= 8) {
+            const firstKey = previewClips.keys().next().value;
+            URL.revokeObjectURL(previewClips.get(firstKey));
+            previewClips.delete(firstKey);
+          }
+          previewClips.set(key, URL.createObjectURL(blob));
+        }
+        previewPlayer.src = previewClips.get(key);
+        previewPlayer.hidden = false;
+        $("tts-preview-status").textContent = previewText;
+        try {
+          await previewPlayer.play();
+        } catch {
+          if (version === previewVersion)
+            $("tts-preview-status").textContent = "请点击播放器试听";
+        }
+      } catch (error) {
+        if (version === previewVersion) $("tts-preview-status").textContent = error.message;
+      } finally {
+        previewBusy = false;
+        $("tts-preview").disabled = $("tts-submit").disabled = ttsBusy || ttsSpeakerId === null;
+      }
+    };
+    $("tts-backend").onchange = stopPreview;
     /** 更新列表选中样式和合成发音人提示，不触发合成请求。 */
     function updateSpeakerSelection() {
       const speaker = currentVoice.speakers.find(
@@ -440,10 +745,14 @@ async function loadVoices() {
         input.checked = Number(input.value) === ttsSpeakerId;
         input.parentElement.classList.toggle("selected", input.checked);
       }
+      for (const item of $("tts-presets").children) {
+        const selected = item.dataset.voice === currentVoice.id && Number(item.dataset.speaker) === ttsSpeakerId;
+        item.setAttribute("aria-pressed", String(selected));
+      }
       $("tts-speaker-selected").textContent = speaker
         ? `当前选择：${speaker.name}（编号 ${speaker.id}）`
         : "当前音色库没有可用的发音人。";
-      $("tts-submit").disabled = ttsBusy || !speaker;
+      $("tts-preview").disabled = $("tts-submit").disabled = ttsBusy || previewBusy || !speaker;
     }
     /** 按真实名称和编号筛选可见列表，保留当前合成发音人。 */
     function renderSpeakers() {
@@ -462,6 +771,7 @@ async function loadVoices() {
         input.name = "tts-speaker";
         input.value = speaker.id;
         input.onchange = () => {
+          stopPreview();
           ttsSpeakerId = speaker.id;
           updateSpeakerSelection();
         };
@@ -479,8 +789,13 @@ async function loadVoices() {
     }
     /** 根据音色库刷新真实发音人，恢复该库上一次选择。 */
     function updateSpeakers() {
+      stopPreview();
       const voice = metadata.voices.find((item) => item.id === select.value);
+      if (currentVoice) speeds.set(currentVoice.id, $("tts-speed").value);
       currentVoice = voice;
+      $("tts-speed").value = speeds.get(voice.id) ?? "1";
+      $("tts-style").hidden = voice.id !== "huayan-medium";
+      $("tts-acceleration").hidden = voice.id !== "melo-zh" || !metadata.meloNpu;
       const preferred =
         rememberedSpeakers.get(voice.id) ?? voice.defaultSpeakerId;
       ttsSpeakerId =
@@ -489,21 +804,29 @@ async function loadVoices() {
         null;
       $("tts-speaker-search").value = "";
       $("tts-speaker-search").disabled = voice.speakers.length < 2;
+      $("tts-picker").hidden = voice.speakers.length < 2;
       $("tts-rate").value = String(voice.sampleRate);
       $("tts-voice-info").textContent =
-        `${voice.speakers.length} 位发音人 · 原生 ${voice.sampleRate.toLocaleString()} Hz` +
+        `${voice.name} · 原生 ${voice.sampleRate.toLocaleString()} Hz` +
+        (voice.id === "melo-zh" ? " · 中英混读，适合试听。生成较慢，追求速度可切换到华严。" : "") +
         (voice.sampleRate === 8000
           ? " · 适合电话，调高输出采样率不会增加原有音质。"
           : "");
       $("tts-speaker-prev").disabled = voice.speakers.length < 2;
       $("tts-speaker-next").disabled = voice.speakers.length < 2;
       renderSpeakers();
+      const checked = $("tts-speaker").querySelector("input:checked");
+      if (checked) {
+        const list = $("tts-speaker");
+        list.scrollTop += checked.getBoundingClientRect().top - list.getBoundingClientRect().top - 24;
+      }
     }
     /**
      * 按完整列表切换发音人，清除搜索以展示选中项。
      * @param offset 切换方向，上一位为 -1，下一位为 1。
      */
     function changeSpeaker(offset) {
+      stopPreview();
       const speakers = currentVoice.speakers;
       if (!speakers.length) return;
       const index = speakers.findIndex(
@@ -529,15 +852,19 @@ async function loadVoices() {
 }
 loadVoices();
 $("tts-submit").onclick = async () => {
-  if (ttsBusy) return;
+  if (ttsBusy || previewBusy) return;
   const text = $("tts-text").value.trim();
   if (!text) {
     status("tts-status", "请先输入朗读文本。", true);
     return;
   }
+  stopPreview();
+  $("tts-preview").disabled = true;
   ttsBusy = true;
   $("tts-submit").disabled = true;
-  status("tts-status", "正在生成语音…");
+  status("tts-status", $("tts-voice").value === "melo-zh"
+    ? "正在合成 MeloTTS 女声，长句需要更多时间…"
+    : "正在生成语音…");
   $("tts-player").pause();
   $("tts-player").removeAttribute("src");
   $("tts-player").load();
@@ -554,6 +881,8 @@ $("tts-submit").onclick = async () => {
       format: "wav",
       voiceId: $("tts-voice").value,
       speakerId: ttsSpeakerId,
+      natural: !$("tts-style").hidden && $("tts-prosody").value === "natural",
+      useNpu: !$("tts-acceleration").hidden && $("tts-backend").value === "npu",
       volume: Number($("tts-volume").value),
       seed: Number($("tts-seed").value),
       noiseScale: Number($("tts-noise").value),
@@ -577,15 +906,15 @@ $("tts-submit").onclick = async () => {
     $("tts-download").hidden = false;
     status(
       "tts-status",
-      `生成完成 · ${request.voiceId} / ${request.speakerId} 号，点击播放试听`,
+      `生成完成 · ${request.natural ? "自然朗读 · " : ""}${request.voiceId} / ${request.speakerId} 号，点击播放试听`,
     );
     $("tts-metrics").textContent =
-      `生成耗时 ${seconds(r.headers.get("X-Inference-Seconds"))} · 音频时长 ${seconds(r.headers.get("X-Audio-Seconds"))} · ${(blob.size / 1024).toFixed(1)} KB`;
+      `${request.useNpu ? "NPU + CPU" : "CPU"} · 生成耗时 ${seconds(r.headers.get("X-Inference-Seconds"))} · 音频时长 ${seconds(r.headers.get("X-Audio-Seconds"))} · ${(blob.size / 1024).toFixed(1)} KB`;
   } catch (e) {
     status("tts-status", e.message, true);
   } finally {
     ttsBusy = false;
-    $("tts-submit").disabled = false;
+    $("tts-preview").disabled = $("tts-submit").disabled = ttsSpeakerId === null;
   }
 };
 /**

@@ -1,7 +1,7 @@
 namespace FunAsrNet;
 
 /// <summary>
-/// 执行固定 Huayan 和 AISHELL3 VITS 模型所需的 ONNX 算子子集，不依赖原生推理库。
+/// 执行固定 Huayan、MeloTTS 和 AISHELL3 VITS 模型所需的 ONNX 算子子集，不依赖原生推理库。
 /// </summary>
 public sealed partial class ManagedOnnx
 {
@@ -33,7 +33,11 @@ public sealed partial class ManagedOnnx
     public IFloatComputeBackend? FloatBackend
     {
         get => _math.FloatBackend;
-        set => _math.FloatBackend = value;
+        set
+        {
+            _math.FloatBackend = value;
+            _math.ShortWait = value is Rk3568EncoderBackend;
+        }
     }
 
     /// <summary>
@@ -75,7 +79,7 @@ public sealed partial class ManagedOnnx
         using var scope = _workspace.Enter(ReuseBuffers && Trace is null);
         ConvFusionsExecuted = 0;
         bool fuseConvolutions = Environment.GetEnvironmentVariable("FUNASRNET_FUSE_CONV") != "0"
-            && Trace is null && NodeMeasured is null && FloatBackend is null;
+            && Trace is null && NodeMeasured is null && FloatBackend is null or Rk3568EncoderBackend;
         _random = new Random(seed);
         var values = new Dictionary<string, Tensor>(_model.Constants);
         var references = new Dictionary<float[], int>(ReferenceEqualityComparer.Instance);
@@ -92,6 +96,35 @@ public sealed partial class ManagedOnnx
         for (int i = 0; i < _model.Nodes.Count; ++i)
         {
             var node = _model.Nodes[i];
+            if (fuseConvolutions && FloatBackend is Rk3568EncoderBackend rk && node.Op is "Conv" or "LeakyRelu"
+                && i + (node.Op == "Conv" ? 3 : 4) < _model.Nodes.Count)
+            {
+                var pre = node.Op == "LeakyRelu" ? node : null;
+                int start = pre is null ? i : i + 1;
+                var first = _model.Nodes[start];
+                var activation = _model.Nodes[start + 1];
+                var second = _model.Nodes[start + 2];
+                var add = _model.Nodes[start + 3];
+                if (Rk3568EncoderBackend.IsMeloPair(first, activation, second, add, _uses)
+                    && (pre is null || pre.Inputs.Length == 1 && pre.Outputs.Length == 1 && pre.Outputs[0] == first.Inputs[0]
+                        && _uses.GetValueOrDefault(pre.Outputs[0]) == 1)
+                    && rk.TryMeloPair(first, activation, second, add, values, pre, out var resultPair))
+                {
+                    values[add.Outputs[0]] = resultPair!;
+                    references.Add(resultPair!.Data, 1);
+                    if (pre is not null)
+                    {
+                        ReleaseNodeInputs(pre, values, remaining, references);
+                    }
+                    ReleaseNodeInputs(first, values, remaining, references, pre?.Outputs[0]);
+                    ReleaseNodeInputs(activation, values, remaining, references, first.Outputs[0]);
+                    ReleaseNodeInputs(second, values, remaining, references, activation.Outputs[0]);
+                    ReleaseNodeInputs(add, values, remaining, references, second.Outputs[0]);
+                    ConvFusionsExecuted += 2;
+                    i = start + 3;
+                    continue;
+                }
+            }
             OnnxNode? fusedConsumer = null;
             Tensor?[] x = node.Inputs.Select(n => n.Length == 0 ? null : values[n]).ToArray();
             Tensor[] output;
@@ -346,6 +379,16 @@ public sealed partial class ManagedOnnx
                 break;
             case "NonZero":
                 result = TensorOps.NonZero(X(0));
+                break;
+            case "LayerNormalization":
+                int normAxis = n.Int("axis", -1);
+                int width = X(0).Shape[^1];
+                if ((normAxis != -1 && normAxis != X(0).Shape.Length - 1) || n.Outputs.Length != 1 || width <= 0
+                    || X(1).Count != width || Optional(2) is { } bias && bias.Count != width)
+                {
+                    throw new NotSupportedException("Only last-axis LayerNormalization with one output is supported");
+                }
+                result = new Tensor(TensorMath.Norm(X(0).Data, width, X(1).Data, Optional(2)?.Data, n.Float("epsilon", 1e-5f)), X(0).Shape);
                 break;
             case "Softmax":
                 result = TensorOps.Softmax(X(0), n.Int("axis", -1));

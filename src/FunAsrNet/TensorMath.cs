@@ -12,6 +12,11 @@ namespace FunAsrNet;
 /// <param name="simd">是否启用当前硬件支持的向量化路径。</param>
 public sealed partial class TensorMath(int threads = 4, bool simd = true)
 {
+    /// <summary>在主机与设备交替计算时缩短工作线程的空闲轮询。</summary>
+    internal bool ShortWait
+    {
+        get; set;
+    }
     private readonly ParallelOptions _parallel = new()
     {
         MaxDegreeOfParallelism = Math.Max(1, threads)
@@ -49,7 +54,13 @@ public sealed partial class TensorMath(int threads = 4, bool simd = true)
     /// </summary>
     /// <param name="count">需要处理的元素或任务数量。</param>
     /// <param name="body">对分配到的索引执行的同步操作。</param>
-    public void For(int count, Action<int> body)
+    public void For(int count, Action<int> body) => For(count, body, ShortWait);
+
+    /// <summary>下一步交给设备时立即休眠，连续的 CPU 算子仍可复用已唤醒的线程。</summary>
+    /// <param name="count">任务数。</param>
+    /// <param name="body">同步完成的计算。</param>
+    /// <param name="shortWait">本次完成后是否跳过等待下一个 CPU 算子的轮询。</param>
+    internal void For(int count, Action<int> body, bool shortWait)
     {
         if (_parallel.MaxDegreeOfParallelism == 1 || count < 4)
         {
@@ -60,7 +71,10 @@ public sealed partial class TensorMath(int threads = 4, bool simd = true)
         }
         else if (_workers is not null)
         {
-            _workers.For(count, body);
+            // 同一核验批次中的点积、归一化和注意力必须使用同一组线程，避免两组线程同时轮询。
+            var team = StreamSchedule == StreamMode.Listening && _parallel.MaxDegreeOfParallelism == 3
+                ? CpuKernelWorkers.Get(2) : _workers;
+            team.For(count, body, shortWait);
         }
         else
         {

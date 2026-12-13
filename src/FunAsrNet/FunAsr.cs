@@ -40,6 +40,17 @@ public sealed record AsrResult(
     /// 识别总耗时除以音频时长；小于一表示计算快于音频播放。
     /// </summary>
     public double RealTimeFactor => TotalSeconds / AudioSeconds;
+
+    /// <summary>本段编码、候选及解码词表实际完成的设备矩阵调用次数。</summary>
+    public long NpuRuns
+    {
+        get; init;
+    }
+    /// <summary>本段解码词表实际完成的设备矩阵调用次数，包含在总次数中。</summary>
+    public long DecoderNpuRuns
+    {
+        get; init;
+    }
 }
 
 /// <summary>
@@ -53,7 +64,7 @@ public sealed class FunAsr
     private readonly QwenDecoder _decoder;
     private readonly TensorMath _math;
     private readonly int[] _prefix, _suffix;
-    private bool _prefixCached;
+    private const string PromptStart = "<|im_start|>system\nYou are a helpful assistant.<|im_end|>\n<|im_start|>user\n";
     /// <summary>允许在已加载可选候选层的 RK3568 后端核验普通话草稿。关闭后使用逐词贪心路径。</summary>
     public bool UseDraft { get; set; } = true;
     /// <summary>
@@ -120,7 +131,7 @@ public sealed class FunAsr
         _encoder = new FunEncoder(encoderModel, math);
         _decoder = new QwenDecoder(decoderModel, math);
         _decoder.Trace = EmitTrace;
-        _prefix = _decoder.Tokenizer.Encode("<|im_start|>system\nYou are a helpful assistant.<|im_end|>\n<|im_start|>user\n语音转写：");
+        _prefix = _decoder.Tokenizer.Encode(PromptStart + "语音转写：");
         _suffix = _decoder.Tokenizer.Encode("<|im_end|>\n<|im_start|>assistant\n");
     }
 
@@ -130,7 +141,40 @@ public sealed class FunAsr
     /// <param name="pcm16k">16 kHz 单声道浮点采样，在同步推理返回前须保持有效。</param>
     /// <param name="maxTokens">本次最多生成的 token 数，用于限制解码时间与缓存占用。</param>
     /// <returns>识别文本、音频时长、编码与解码计时，以及生成 token 数。</returns>
-    public AsrResult Transcribe(ReadOnlySpan<float> pcm16k, int maxTokens = 128)
+    public AsrResult Transcribe(ReadOnlySpan<float> pcm16k, int maxTokens = 128) => Transcribe(pcm16k, maxTokens, default);
+
+    /// <summary>只计算 NPU 汉字候选，供界面临时显示，不修改解码器状态。</summary>
+    /// <param name="pcm16k">16 kHz 单声道音频。</param>
+    /// <param name="cancellationToken">预览被替换时取消计算。</param>
+    /// <returns>未经解码器核验的临时文字及编码计时。</returns>
+    internal AsrResult PreviewMandarin(ReadOnlySpan<float> pcm16k, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        using var workspace = _workspace.Enter(ReuseBuffers);
+        using var affinity = _math.PinCaller();
+        var watch = Stopwatch.StartNew();
+        var fbank = _fbank.Compute(pcm16k, out int frames);
+        string text = string.Empty;
+        long before = Rk3568EncoderBackend.ThreadRuns;
+        if (frames >= 8)
+        {
+            _encoder.Encode(fbank, frames, frames, draft: value => text = value, previewOnly: true, cancellationToken: cancellationToken);
+        }
+        return new AsrResult(text, pcm16k.Length / 16000.0, watch.Elapsed.TotalSeconds, 0, 0)
+        {
+            NpuRuns = Rk3568EncoderBackend.ThreadRuns - before
+        };
+    }
+
+    /// <summary>按完整识别路径转写，允许在编码层与解码轮次之间放弃过期任务。</summary>
+    /// <param name="pcm16k">16 kHz 单声道音频。</param>
+    /// <param name="maxTokens">解码长度上限。</param>
+    /// <param name="cancellationToken">会话结束或预览作废时取消识别。</param>
+    /// <param name="progress">可选回调，仅通知被原模型核验过的有效前缀。</param>
+    /// <param name="hotwords">经过校验的本次请求专有名词，不做识别后替换。</param>
+    /// <param name="catchUp">网页实时识别的积压与停录信号，不改变候选核验规则。</param>
+    /// <returns>完整转写结果和耗时。</returns>
+    internal AsrResult Transcribe(ReadOnlySpan<float> pcm16k, int maxTokens, CancellationToken cancellationToken, Action<string>? progress = null, string? hotwords = null, Func<bool>? catchUp = null)
     {
         using var workspace = _workspace.Enter(ReuseBuffers);
         using var affinity = _math.PinCaller();
@@ -142,22 +186,26 @@ public sealed class FunAsr
         int audioTokens = (ol - 1) / 2 + 1;
         string draft = string.Empty;
         bool speculate = UseDraft && _decoder.CanVerifyDraft && _math.FloatBackend is Rk3568EncoderBackend { DraftEnabled: true }
-            && _math.Optimized && CachePrompt && frames is >= 16 and <= 160 && maxTokens > 1;
+            && _math.Optimized && CachePrompt && frames is >= 16 and <= 256 && maxTokens > 1;
+        long before = Rk3568EncoderBackend.ThreadRuns;
         var audio = _encoder.Encode(fbank, frames, audioTokens, Trace is null ? null : EmitTrace,
-            speculate ? value => draft = value : null);
+            speculate ? value => draft = value : null, cancellationToken: cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        long npuRuns = Rk3568EncoderBackend.ThreadRuns - before;
         double encoderTime = watch.Elapsed.TotalSeconds;
-        if (CachePrompt && !_prefixCached)
+        int[] prompt = string.IsNullOrEmpty(hotwords) ? _prefix : _decoder.Tokenizer.Encode(
+            PromptStart + "请根据语音内容转写，参考上下文中的专有名词。\n\n**上下文信息：**\n\n热词列表：[" + hotwords + "]\n语音转写：");
+        if (CachePrompt)
         {
-            _decoder.CachePrefix(_prefix);
-            _prefixCached = true;
+            _decoder.CachePrefix(prompt, cancellationToken);
         }
 
-        int prefixLength = CachePrompt ? 0 : _prefix.Length;
+        int prefixLength = CachePrompt ? 0 : prompt.Length;
         int count = prefixLength + audioTokens + _suffix.Length, width = _decoder.Width;
         var embeddings = TensorWorkspace.Allocate(count * width);
         if (!CachePrompt)
         {
-            var prefix = _decoder.Embed(_prefix);
+            var prefix = _decoder.Embed(prompt);
             prefix.CopyTo(embeddings, 0);
             TensorWorkspace.Release(prefix);
         }
@@ -167,33 +215,36 @@ public sealed class FunAsr
         suffix.CopyTo(embeddings, (prefixLength + audioTokens) * width);
         TensorWorkspace.Release(suffix);
         TensorWorkspace.Release(audio);
-        if (CachePrompt)
-        {
-            _decoder.RestorePrefix();
-        }
-        else
+        if (!CachePrompt)
         {
             _decoder.Reset();
         }
 
         List<int> tokens = [];
+        int reported = 0;
         double prefillTime;
         if (draft.Length > 1)
         {
             var window = new DraftWindow(_decoder.Tokenizer, draft);
-            bool done = VerifyDraft(embeddings, window, tokens, maxTokens);
+            bool done = VerifyDraft(embeddings, window, tokens, maxTokens, cancellationToken, catchUp);
             prefillTime = watch.Elapsed.TotalSeconds - encoderTime;
             while (!done)
             {
-                done = VerifyDraft(_decoder.Embed([tokens[^1]]), window, tokens, maxTokens);
+                cancellationToken.ThrowIfCancellationRequested();
+                if (progress is not null)
+                {
+                    ReportPrefix(tokens, ref reported, progress);
+                }
+                done = VerifyDraft(_decoder.Embed([tokens[^1]]), window, tokens, maxTokens, cancellationToken, catchUp);
             }
         }
         else
         {
-            var logits = _decoder.Decode(embeddings, count);
+            var logits = _decoder.Decode(embeddings, count, cancellationToken);
             prefillTime = watch.Elapsed.TotalSeconds - encoderTime;
             for (int i = 0; i < maxTokens; ++i)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 int token = QwenDecoder.Greedy(logits);
                 if (_decoder.Tokenizer.IsEnd(token))
                 {
@@ -201,21 +252,53 @@ public sealed class FunAsr
                 }
 
                 tokens.Add(token);
+                if (progress is not null)
+                {
+                    ReportPrefix(tokens, ref reported, progress);
+                }
                 TensorWorkspace.Release(logits);
-                logits = _decoder.Decode(_decoder.Embed([token]), 1);
+                logits = _decoder.Decode(_decoder.Embed([token]), 1, cancellationToken);
             }
         }
 
-        string text = _decoder.Tokenizer.Decode(tokens);
-        text = Regex.Replace(text, @"<[^>]*>|\[[^\]]*\]|/sil|endofbreak|FFFF|[\]&|Ｏ＆｜]", "");
-        text = Regex.Replace(text, @"\s+", " ").Trim();
+        string text = DecodeText(tokens);
         double decoderTime = watch.Elapsed.TotalSeconds - encoderTime;
         return new AsrResult(text, pcm16k.Length / 16000.0, encoderTime, decoderTime, tokens.Count)
         {
+            NpuRuns = Rk3568EncoderBackend.ThreadRuns - before,
+            DecoderNpuRuns = Rk3568EncoderBackend.ThreadRuns - before - npuRuns,
             PrefillSeconds = prefillTime,
             GenerationSeconds = decoderTime - prefillTime
 
         };
+    }
+
+    /// <summary>按最终句相同的规则清理已经核验的词元。</summary>
+    /// <param name="tokens">已经提交的贪心输出。</param>
+    /// <returns>解码后的文字。</returns>
+    private string DecodeText(List<int> tokens)
+    {
+        string text = _decoder.Tokenizer.Decode(tokens);
+        text = Regex.Replace(text, @"<[^>]*>|\[[^\]]*\]|/sil|endofbreak|FFFF|[\]&|Ｏ＆｜]", "");
+        return Regex.Replace(text, @"\s+", " ").Trim();
+    }
+
+    /// <summary>按小批次报告已核验文字，避免展示不完整的 UTF-8 字符或控制标记。</summary>
+    /// <param name="tokens">已经提交的贪心输出。</param>
+    /// <param name="reported">已报告的词元数。</param>
+    /// <param name="progress">进度回调。</param>
+    private void ReportPrefix(List<int> tokens, ref int reported, Action<string> progress)
+    {
+        if (tokens.Count - reported < 2)
+        {
+            return;
+        }
+        string text = DecodeText(tokens);
+        if (text.Length != 0 && !text.AsSpan().ContainsAny('\uFFFD', '<', '['))
+        {
+            progress(text);
+            reported = tokens.Count;
+        }
     }
 
     /// <summary>限制推测窗口，记录核验的实际工作量，始终使用原始完整词表。</summary>
@@ -223,13 +306,27 @@ public sealed class FunAsr
     /// <param name="window">当前请求的未核验候选窗口。</param>
     /// <param name="tokens">到目前为止原始贪心算法选出的 token。</param>
     /// <param name="maxTokens">输出长度限制。</param>
-    private bool VerifyDraft(float[] input, DraftWindow window, List<int> tokens, int maxTokens)
+    /// <param name="cancellationToken">停止已失效的预览或断线请求。</param>
+    /// <param name="catchUp">每个核验批次开始前获取当前会话的实时压力。</param>
+    private bool VerifyDraft(float[] input, DraftWindow window, List<int> tokens, int maxTokens, CancellationToken cancellationToken, Func<bool>? catchUp)
     {
         int before = tokens.Count;
         var proposal = window.Next(maxTokens - before);
         Span<int> predictions = stackalloc int[proposal.Length + 1];
         long start = LinearMeasured is null ? 0 : Stopwatch.GetTimestamp();
-        bool done = _decoder.Verify(input, proposal, tokens, maxTokens, Trace is not null, predictions);
+        bool done;
+        try
+        {
+            if (catchUp is not null && Arm64Kernels.UseEight && FloatBackend is Rk3568EncoderBackend { IsRk3588: false, VocabBlocks: >= 12 })
+            {
+                _math.StreamSchedule = catchUp() ? TensorMath.StreamMode.CatchUp : TensorMath.StreamMode.Listening;
+            }
+            done = _decoder.Verify(input, proposal, tokens, maxTokens, Trace is not null, predictions, cancellationToken);
+        }
+        finally
+        {
+            _math.StreamSchedule = TensorMath.StreamMode.Default;
+        }
         if (!done)
         {
             int end = predictions.IndexOf(-1);

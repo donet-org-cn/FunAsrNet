@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>FunASR.NET · 语音实验室</title>
-    <link rel="stylesheet" href="/app.css" />
+    <link rel="stylesheet" href="/app.css?v=asr14" />
   </head>
   <body>
     <div class="shell">
@@ -22,10 +22,32 @@
             <h1>让声音，成为文字。<br /><span>让文字，拥有声音。</span></h1>
             <p class="lede">普通话语音识别与合成，在你的设备上完成。</p>
           </div>
-          <div class="chip-list">
-            <span>.NET 10 · C#</span><span>F16 + Q8 · SIMD</span
-            ><span>本地推理</span>
-          </div>
+          <section class="device" aria-label="设备实时负载">
+            <div class="device-head">
+              <strong>设备负载</strong>
+              <span id="device-state">正在连接…</span>
+            </div>
+            <div class="device-row">
+              <b>CPU</b><span id="cpu-detail">—</span>
+              <strong id="cpu-value">—</strong>
+              <div class="meter" aria-hidden="true"><i id="cpu-bar"></i></div>
+            </div>
+            <div class="device-row">
+              <b>NPU</b><span id="npu-detail">—</span>
+              <strong id="npu-value">—</strong>
+              <div class="meter" aria-hidden="true"><i id="npu-bar"></i></div>
+            </div>
+            <div class="device-row">
+              <b>内存</b><span id="ram-detail">—</span>
+              <strong id="ram-value">—</strong>
+              <div class="meter" aria-hidden="true"><i id="ram-bar"></i></div>
+            </div>
+            <div id="npu-activity" hidden></div>
+            <div class="device-foot">
+              <span id="device-work">等待采样</span>
+              <span id="device-time"></span>
+            </div>
+          </section>
         </div>
         <nav class="tabs" aria-label="选择示例">
           <button class="tab selected" data-panel="live" aria-current="page">
@@ -33,14 +55,30 @@
           ><button class="tab" data-panel="upload">02 <b>WAV 转写</b></button
           ><button class="tab" data-panel="tts">03 <b>语音合成</b></button>
         </nav>
+        <div class="device-strip" aria-hidden="true">
+          <span>CPU <b id="cpu-mini">—</b></span>
+          <span>NPU <b id="npu-mini">—</b></span>
+          <span>内存 <b id="ram-mini">—</b></span>
+        </div>
         <section id="live" class="panel">
           <div class="panel-head">
             <div>
               <h2>边说，边看结果</h2>
-              <p>允许麦克风后开始说普通话，停顿时自动生成完整句子。</p>
+              <p>支持连续说话，停顿时自动分段。每段确认后保留文字。</p>
             </div>
             <span class="tag">LIVE ASR</span>
           </div>
+          <label class="vocabulary">识别热词 <small>选填 · 用逗号分隔，最多 8 个</small>
+            <input id="live-words" type="text" autocomplete="off" maxlength="96" placeholder="可填写易错的人名、地名或专业术语" />
+          </label>
+          <label class="hint speech-mode">
+            <input id="pause-only" type="checkbox" checked />
+            低占用模式 · 停顿时开始识别，取消勾选可在说话时预览
+          </label>
+          <label class="hint">
+            <input id="mic-enhance" type="checkbox" />
+            开启降噪、回声消除和自动增益（嘈杂或外放时建议开启）
+          </label>
           <div id="secure-note" class="notice" hidden>
             <strong>麦克风需要安全连接</strong>
             <p>
@@ -83,15 +121,13 @@
               aria-label="麦克风音量"
             ></meter>
           </div>
-          <div class="transcript" aria-label="实时转写结果">
-            <p id="live-placeholder" class="placeholder">
-              转写结果会出现在这里
-            </p>
+          <div class="transcript" id="live-scroll" aria-label="实时转写结果">
+            <p id="live-placeholder" class="placeholder">转写结果会出现在这里</p>
             <div id="live-final"></div>
             <p id="live-partial" class="partial" aria-live="polite"></p>
           </div>
           <div class="result-footer">
-            <span id="live-metrics">预览文本可能修订，完整句子会保留。</span
+            <span id="live-metrics">确认的句子会保留，复制时不含预览。</span
             ><button class="text-button" id="live-copy">复制结果</button>
           </div>
           <p class="hint">
@@ -103,10 +139,13 @@
           <div class="panel-head">
             <div>
               <h2>把录音交给它</h2>
-              <p>上传 WAV，获得完整文本与本次识别速度。</p>
+              <p>上传 WAV，长录音会分段显示转写结果。</p>
             </div>
             <span class="tag">FILE ASR</span>
           </div>
+          <label class="vocabulary">识别热词 <small>选填 · 用逗号分隔，最多 8 个</small>
+            <input id="wav-words" type="text" autocomplete="off" maxlength="96" placeholder="可填写易错的人名、地名或专业术语" />
+          </label>
           <label class="file-zone" for="wav-file"
             ><span class="file-icon">↥</span><strong>选择 WAV 录音</strong
             ><span id="file-name">最长 60 秒 · 最大 32 MB</span
@@ -128,9 +167,7 @@
             ><span id="wav-status" role="status">选择文件后开始</span>
           </div>
           <div class="transcript compact">
-            <p id="wav-text" class="placeholder" aria-live="polite">
-              文件的转写结果会出现在这里
-            </p>
+            <p id="wav-text" class="placeholder" aria-live="polite">文件的转写结果会出现在这里</p>
           </div>
           <div class="result-footer">
             <span id="wav-metrics">RTF = 识别耗时 ÷ 音频时长，越小越快。</span
@@ -145,6 +182,18 @@
             </div>
             <span class="tag">TEXT TO SPEECH</span>
           </div>
+          <div class="voice-choices" id="tts-choices" hidden>
+            <div class="voice-title">
+              <strong>快速选声</strong>
+              <button type="button" class="text-button" id="tts-all-voices" hidden></button>
+            </div>
+            <div id="tts-presets" role="group" aria-label="快速选择发音人"></div>
+            <div class="preview-row">
+              <button type="button" class="button secondary" id="tts-preview">试听所选声音</button>
+              <span id="tts-preview-status" role="status">你好，今天过得怎么样？</span>
+              <audio id="tts-preview-player" aria-label="试听示例" controls preload="none" hidden></audio>
+            </div>
+          </div>
           <label for="tts-text" class="field-label"
             >朗读文本 <span id="char-count">0 / 200</span></label
           ><textarea id="tts-text" maxlength="200" rows="4">
@@ -155,6 +204,7 @@
               >语速
               <select id="tts-speed">
                 <option value="0.8">0.8× 舒缓</option>
+                <option value="0.92">0.92× 稍慢</option>
                 <option value="1" selected>1.0× 标准</option>
                 <option value="1.2">1.2× 较快</option>
                 <option value="1.5">1.5× 快速</option>
@@ -162,7 +212,8 @@
             ><label
               >采样率
               <select id="tts-rate">
-                <option value="22050">22,050 Hz · 播放</option>
+                <option value="44100">44,100 Hz · MeloTTS 原声</option>
+                <option value="22050" selected>22,050 Hz · 华严原声</option>
                 <option value="16000">16,000 Hz</option>
                 <option value="8000">8,000 Hz · 电话</option>
               </select></label
@@ -185,8 +236,26 @@
                 step="0.1"
             /></label>
           </div>
+          <div class="controls" id="tts-acceleration" hidden>
+            <label>合成计算
+              <select id="tts-backend">
+                <option value="npu" selected>NPU 加速 · FP16</option>
+                <option value="cpu">CPU 原精度 · FP32</option>
+              </select>
+            </label>
+            <span class="hint">加速仅用于生成波形，发音人、语速和原生采样率不变。</span>
+          </div>
+          <div class="controls" id="tts-style">
+            <label>朗读方式
+              <select id="tts-prosody">
+                <option value="natural" selected>自然朗读</option>
+                <option value="original">原版对照</option>
+              </select>
+            </label>
+            <span class="hint">自然朗读会调整中文变调、重音与停顿，保留同一发音人。</span>
+          </div>
           <p id="tts-voice-info" class="hint" role="status"></p>
-          <fieldset class="speaker-picker">
+          <fieldset class="speaker-picker" id="tts-picker">
             <legend>选择发音人</legend>
             <div class="speaker-search">
               <label for="tts-speaker-search">搜索名称或编号</label>
@@ -283,6 +352,6 @@
       </main>
       <footer>FunASR.NET <span>ASR / TTS · Powered by C#</span></footer>
     </div>
-    <script type="module" src="/app.js"></script>
+    <script type="module" src="/app.js?v=asr14"></script>
   </body>
 </html>

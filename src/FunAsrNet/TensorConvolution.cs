@@ -247,9 +247,15 @@ public static partial class TensorOps
         int stride = node.Ints("strides", [1])[0], dilation = node.Ints("dilations", [1])[0];
         int[] pads = node.Ints("pads", [0, 0]);
         int outLength = stride * (length - 1) + dilation * (kernel - 1) + 1 - pads[0] - pads[1] + node.Ints("output_padding", [0])[0];
+        if (math.FloatBackend is Rk3568EncoderBackend npu && dilation == 1 && batches == 1
+            && (kernel, stride, pads[0]) is (16, 8, 4) or (8, 2, 3) && pads[0] == pads[1] && outLength == length * stride
+            && npu.TryMeloUpsample(x, w, bias, out var upsampled))
+        {
+            return upsampled!;
+        }
         var y = Tensor.ForOverwrite([batches, outputs, outLength]);
         bool arm = System.Runtime.Intrinsics.Arm.AdvSimd.Arm64.IsSupported && outputs >= 4 && outputs % 4 == 0 && length >= 64;
-        if (math.FloatBackend is null && math.Simd && (arm || System.Runtime.Intrinsics.X86.Avx2.IsSupported && System.Runtime.Intrinsics.X86.Fma.IsSupported)
+        if (math.FloatBackend is null or Rk3568EncoderBackend && math.Simd && (arm || System.Runtime.Intrinsics.X86.Avx2.IsSupported && System.Runtime.Intrinsics.X86.Fma.IsSupported)
             && dilation == 1 && stride > 1 && kernel >= stride && length >= 16
             && Environment.GetEnvironmentVariable("FUNASRNET_LEGACY_TRANSPOSE_CONV") != "1")
         {

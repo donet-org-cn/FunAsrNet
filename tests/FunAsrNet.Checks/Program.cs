@@ -29,6 +29,7 @@ FunAsrNet.Checks.QuantizedAvxChecks.Run(Check);
 FunAsrNet.Checks.FloatRowsAvxChecks.Run(Check);
 FunAsrNet.Checks.BfloatProjectionChecks.Run(Check);
 FunAsrNet.Checks.Rk3568ActivationChecks.Run(Check);
+FunAsrNet.Checks.RockchipLayoutChecks.Run(Check);
 FunAsrNet.Checks.Arm64ProjectionChecks.Run(Check);
 FunAsrNet.Checks.FloatTileChecks.Run(Check);
 FunAsrNet.Checks.DecoderAttentionChecks.Run(Check);

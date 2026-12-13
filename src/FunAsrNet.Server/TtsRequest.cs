@@ -7,7 +7,7 @@ namespace FunAsrNet.Server;
 /// </summary>
 /// <param name="Text">待朗读的中文文本，长度为 1–200 字符。</param>
 /// <param name="Speed">语速倍率，范围 0.5–2，默认 1。</param>
-/// <param name="SampleRate">输出采样率，支持 8000、16000、22050 Hz。</param>
+/// <param name="SampleRate">输出采样率，支持 8000、16000、22050、44100 Hz。</param>
 /// <param name="Format">输出编码，支持 wav、pcm16、pcma、pcmu；G.711 仅支持 8000 Hz。</param>
 /// <param name="VoiceId">已安装音色标识，通过 /tts/voices 查询。</param>
 /// <param name="SpeakerId">模型内部从零开始的发音人编号。</param>
@@ -27,6 +27,17 @@ public sealed record TtsRequest(
     float DurationNoise = 0.8f,
     float Volume = 1)
 {
+    /// <summary>明确选择 MeloTTS 的混合精度卷积；缺省时沿用 CPU 原精度。</summary>
+    public bool UseNpu
+    {
+        get; init;
+    }
+    /// <summary>选择华严中文自然朗读；缺省时沿用原版词典读法。</summary>
+    public bool Natural
+    {
+        get; init;
+    }
+
     /// <summary>
     /// 校验参数及模型能力；不支持的发音人不会被静默替换。
     /// </summary>
@@ -54,9 +65,9 @@ public sealed record TtsRequest(
             throw new ArgumentException("随机种子须非负，随机度与音量须是 0–2 范围的有限数值。");
         }
 
-        if (SampleRate is not (8000 or 16000 or 22050) || Format is not ("wav" or "pcm16" or "pcma" or "pcmu"))
+        if (SampleRate is not (8000 or 16000 or 22050 or 44100) || Format is not ("wav" or "pcm16" or "pcma" or "pcmu"))
         {
-            throw new ArgumentException("采样率支持 8000/16000/22050，格式支持 wav/pcm16/pcma/pcmu。");
+            throw new ArgumentException("采样率支持 8000/16000/22050/44100，格式支持 wav/pcm16/pcma/pcmu。");
         }
 
         if (Format is "pcma" or "pcmu" && SampleRate != 8000 || streaming && (SampleRate != 8000 || Format == "wav"))

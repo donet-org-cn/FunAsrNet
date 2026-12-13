@@ -18,7 +18,37 @@ public sealed record SpeechEvent(
     double ElapsedSeconds,
     double? AudioStartSeconds = null,
     double? AudioEndSeconds = null,
-    double? InferenceSeconds = null);
+    double? InferenceSeconds = null)
+{
+    /// <summary>网页实时模式的分项计时；旧版事件不携带此字段。</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SpeechTiming? Timing
+    {
+        get; init;
+    }
+}
+
+/// <summary>实时转写任务的各阶段计时。端点确认和推理可能重叠。</summary>
+/// <param name="Draft">是否为未经完整解码的候选文字。</param>
+/// <param name="EndpointSeconds">音频末尾到确认句段之间已接收的音频秒数。</param>
+/// <param name="WaitSeconds">任务提交到返回中扣除模型推理的时间，包含调度与排队。</param>
+/// <param name="EncoderSeconds">特征和编码耗时。</param>
+/// <param name="DecoderSeconds">完整解码耗时。</param>
+/// <param name="Precomputed">是否复用了与实际端点完全相同的提前识别结果。</param>
+public sealed record SpeechTiming(bool Draft, double EndpointSeconds, double WaitSeconds, double EncoderSeconds, double DecoderSeconds, bool Precomputed)
+{
+    /// <summary>该结果对应的识别投影次数。复用预计算结果时不会重复调用设备。</summary>
+    public long NpuRuns
+    {
+        get; init;
+    }
+    /// <summary>当前句段中用于解码词表计算的 NPU 调用次数。</summary>
+    public long DecoderNpuRuns
+    {
+        get; init;
+    }
+}
+
 /// <summary>
 /// 单生产者实时音频会话；句段异步识别，过期预览被更新的预览替换。
 /// </summary>
@@ -35,6 +65,23 @@ public sealed class PhoneStream : IAsyncDisposable
     /// <param name="PreviewCancellation">预览独有的取消源；最终句段为空并使用会话取消令牌。</param>
     private sealed record Job(PooledAudioBuffer Pcm, long Start, long End, bool Final, int Epoch, CancellationTokenSource? PreviewCancellation) : IDisposable
     {
+        /// <summary>启动排队时的单调时间戳。</summary>
+        internal long Created { get; } = Stopwatch.GetTimestamp();
+        /// <summary>等待端点确认期间收到的额外音频时长。</summary>
+        internal double EndpointSeconds
+        {
+            get; init;
+        }
+        /// <summary>是否正在提前识别可能闭合的句段。</summary>
+        internal bool Anticipated
+        {
+            get; init;
+        }
+        /// <summary>仅允许同一次发声且两侧采样点完全相同的完整识别结果被复用。</summary>
+        /// <param name="final">已确认的最终句段。</param>
+        /// <returns>是否可以复用。</returns>
+        internal bool Matches(Job final) => Anticipated && final.Final && Epoch == final.Epoch && Start == final.Start && End == final.End;
+
         private readonly object _lifetime = new();
         private bool _disposed;
         /// <summary>安全取消过期预览，不归还仍由推理任务使用的音频。</summary>
@@ -63,7 +110,9 @@ public sealed class PhoneStream : IAsyncDisposable
             }
         }
     }
-    private readonly Func<ReadOnlyMemory<float>, CancellationToken, Task<AsrResult>> _transcribe;
+    private readonly Func<ReadOnlyMemory<float>, CancellationToken, Action<string>?, Func<bool>, Task<AsrResult>> _transcribe;
+    private readonly Func<ReadOnlyMemory<float>, CancellationToken, Task<AsrResult>>? _draft;
+    private SpeechSegment? _anticipated;
     private readonly CancellationTokenSource _stop;
     private readonly FsmnVad _vad;
     private readonly PhoneEndpoint _endpoint;
@@ -75,8 +124,10 @@ public sealed class PhoneStream : IAsyncDisposable
     private readonly object _sync = new();
     private readonly Task _worker;
     private readonly bool _partials;
+    private readonly bool _pauseOnly;
     private Job? _preview;
     private Job? _activePreview;
+    private bool _decodingFinal;
     private volatile bool _finished;
     private int _epoch;
     private long _received, _lastPreview;
@@ -113,12 +164,37 @@ public sealed class PhoneStream : IAsyncDisposable
         Func<SpeechEvent, Task> emit,
         bool partials = false,
         int silenceMilliseconds = 1200,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) : this((pcm, token, _, _) => transcribe(pcm, token), vadModel, emit, partials, silenceMilliseconds, cancellationToken, null)
     {
+    }
+
+    /// <summary>网页实时模式可单独调度轻量候选，最终句始终使用完整识别器。</summary>
+    /// <param name="transcribe">完整识别回调，最后一个参数在停录或句段积压时返回真。</param>
+    /// <param name="vadModel">只读语音检测模型。</param>
+    /// <param name="emit">顺序发送事件的回调。</param>
+    /// <param name="partials">是否启用预览。</param>
+    /// <param name="silenceMilliseconds">确认端点的静音毫秒数。</param>
+    /// <param name="cancellationToken">会话取消令牌。</param>
+    /// <param name="draft">仅用于临时预览的识别器，空值保留原调度策略。</param>
+    /// <param name="adaptive">长句优先选择自然停顿，限制重复预览。</param>
+    /// <param name="pauseOnly">自适应模式下只在停顿时提前识别，保留最终解码时的已核验前缀。</param>
+    internal PhoneStream(
+        Func<ReadOnlyMemory<float>, CancellationToken, Action<string>?, Func<bool>, Task<AsrResult>> transcribe,
+        Gguf vadModel,
+        Func<SpeechEvent, Task> emit,
+        bool partials,
+        int silenceMilliseconds,
+        CancellationToken cancellationToken,
+        Func<ReadOnlyMemory<float>, CancellationToken, Task<AsrResult>>? draft,
+        bool adaptive = false,
+        bool pauseOnly = false)
+    {
+        _draft = partials ? draft : null;
         _transcribe = transcribe;
         _stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         _vad = new FsmnVad(vadModel);
-        _endpoint = new PhoneEndpoint(silenceMilliseconds);
+        _endpoint = new PhoneEndpoint(silenceMilliseconds) { Adaptive = adaptive };
+        _pauseOnly = adaptive && pauseOnly;
         _emit = emit;
         _partials = partials;
         _worker = Task.Run(Work);
@@ -159,22 +235,64 @@ public sealed class PhoneStream : IAsyncDisposable
             }
         }
 
-        if (_partials && _endpoint.ActiveStartSample >= 0 && _received - _lastPreview >= 24000 && _received - _endpoint.ActiveStartSample >= 12000)
+        if (_partials && _endpoint.ActiveStartSample >= 0)
         {
-            var job = Snapshot(_endpoint.ActiveStartSample, _received, false);
-            Job? obsolete, active;
-            lock (_sync)
-            {
-                obsolete = _preview;
-                _preview = job;
-                active = _activePreview;
-            }
-            obsolete?.CancelPreview();
-            obsolete?.Dispose();
-            active?.CancelPreview();
-            _lastPreview = _received;
-            _signal.Writer.TryWrite(true);
+            Preview();
         }
+    }
+
+    /// <summary>说话时更新候选，停顿时尝试在不改变端点的前提下提前解码。</summary>
+    private void Preview()
+    {
+        long start = _endpoint.ActiveStartSample;
+        var candidate = _draft is null ? null : _endpoint.Anticipated;
+        if (candidate.HasValue && _anticipated == candidate)
+        {
+            return;
+        }
+
+        Job? obsolete, active;
+        lock (_sync)
+        {
+            active = _activePreview;
+            obsolete = _preview;
+            if (_draft is null)
+            {
+                if (_received - _lastPreview < 24000 || _received - start < 12000)
+                {
+                    return;
+                }
+            }
+            else if (!candidate.HasValue && !_anticipated.HasValue)
+            {
+                // 恢复说话时仍须在下方取消旧的端点任务，不能直接跳过整个 Preview。
+                if (_pauseOnly)
+                {
+                    return;
+                }
+                // 在长语音模式下，每段最多发起两次完整预览。识别上一段时不积压新的预览。
+                long interval = _endpoint.Adaptive ? (_lastPreview <= start ? 12800 : 35200)
+                    : _lastPreview <= start ? 14400 : Math.Max(16000, (_received - start) / 4);
+                if ((_endpoint.Adaptive && (_decodingFinal || _received - start > 64000))
+                    || _endpoint.SilentFrames >= 10 || active is not null || obsolete is not null || _finals.Count != 0
+                    || _received - Math.Max(start, _lastPreview) < interval)
+                {
+                    return;
+                }
+            }
+
+            bool resumed = _anticipated.HasValue && !candidate.HasValue;
+            _anticipated = candidate;
+            _preview = resumed ? null : Snapshot(start, candidate?.EndSample ?? _received, false, candidate.HasValue);
+            if (!resumed)
+            {
+                _lastPreview = _received;
+                _signal.Writer.TryWrite(true);
+            }
+        }
+        obsolete?.CancelPreview();
+        obsolete?.Dispose();
+        active?.CancelPreview();
     }
 
     /// <summary>
@@ -227,8 +345,9 @@ public sealed class PhoneStream : IAsyncDisposable
     /// <param name="start">起始采样位置或输入偏移。</param>
     /// <param name="end">句段结束采样位置，不包含该位置。</param>
     /// <param name="final">是否为最后一批输入；为 true 时刷新内部尾部状态。</param>
-    /// <returns>调用成功时返回的结果；失败通过异常报告。</returns>
-    private Job Snapshot(long start, long end, bool final)
+    /// <param name="anticipated">是否提前计算尚未确认的句段。</param>
+    /// <returns>携带音频快照的识别任务。</returns>
+    private Job Snapshot(long start, long end, bool final, bool anticipated = false)
     {
         end = Math.Min(end, _received);
         start = Math.Max(0, start);
@@ -241,7 +360,11 @@ public sealed class PhoneStream : IAsyncDisposable
         int offset = (int)(start % _ring.Length), first = Math.Min(pcm.Memory.Length, _ring.Length - offset);
         _ring.AsSpan(offset, first).CopyTo(pcm.Memory.Span);
         _ring.AsSpan(0, pcm.Memory.Length - first).CopyTo(pcm.Memory.Span[first..]);
-        return new(pcm, start, end, final, _epoch, final ? null : CancellationTokenSource.CreateLinkedTokenSource(_stop.Token));
+        return new(pcm, start, end, final, _epoch, final ? null : CancellationTokenSource.CreateLinkedTokenSource(_stop.Token))
+        {
+            Anticipated = anticipated,
+            EndpointSeconds = (_received - end) / 16000.0
+        };
     }
 
     /// <summary>
@@ -269,6 +392,16 @@ public sealed class PhoneStream : IAsyncDisposable
             obsolete = _preview;
             _preview = null;
             active = _activePreview;
+            _anticipated = null;
+            if (_draft is not null)
+            {
+                _lastPreview = 0;
+            }
+            if (active?.Matches(job) == true)
+            {
+                // 正在推理的候选已被真实端点确认，不再允许结束会话或后续预览淘汰它。
+                _activePreview = active = null;
+            }
             _finals.Enqueue(job);
         }
         obsolete?.CancelPreview();
@@ -277,12 +410,83 @@ public sealed class PhoneStream : IAsyncDisposable
         _signal.Writer.TryWrite(true);
     }
 
+    /// <summary>在核验批次之间检查排队和响应预算，长段应给随后到达的短句留出计算时间。</summary>
+    /// <param name="job">仍在解码的句段。</param>
+    /// <returns>停录、已有后续句段、长段或接近等待上限时返回真。</returns>
+    private bool NeedsCatchUp(Job job)
+    {
+        return CatchUpForLatency(_finished, job.End - job.Start, Stopwatch.GetElapsedTime(job.Created).TotalSeconds)
+            || HasFollowingSegment(job);
+    }
+
+    /// <summary>按音频长度和任务已用时间决定是否启用完整的核验算力。</summary>
+    /// <param name="finished">是否已停录。</param>
+    /// <param name="samples">本段的 16 kHz 单声道采样数。</param>
+    /// <param name="elapsed">从任务入队到当前轮次的秒数。</param>
+    /// <returns>需要优先控制响应时间时为真。</returns>
+    internal static bool CatchUpForLatency(bool finished, long samples, double elapsed) =>
+        finished || samples >= 5 * 16000 || elapsed >= Math.Clamp(samples / 16000.0 * 0.75, 1.5, 2.25);
+
+    /// <summary>核验当前任务之后是否还有需要独立计算的句段。</summary>
+    /// <param name="job">仍在解码的任务。</param>
+    /// <returns>存在额外的排队推理任务时为真。</returns>
+    private bool HasFollowingSegment(Job job)
+    {
+        lock (_sync)
+        {
+            // 已确认的同一句只等复用当前结果，不需要第二次解码。
+            return _finals.Count > 1 || _finals.TryPeek(out var next) && !job.Matches(next);
+        }
+    }
+
+    /// <summary>单独发送已确认端点的解码进度。慢客户端只保留最近一条，推理线程不会等网络。</summary>
+    /// <param name="job">已确认端点的完整推理任务。</param>
+    /// <returns>最终识别结果。</returns>
+    private async Task<AsrResult> DecodeWithProgressAsync(Job job)
+    {
+        var progress = Channel.CreateBounded<string>(new BoundedChannelOptions(1)
+        {
+            SingleReader = true,
+            SingleWriter = true,
+            FullMode = BoundedChannelFullMode.DropOldest
+        });
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
+        var task = _transcribe(job.Pcm.Memory, stop.Token, text => progress.Writer.TryWrite(text), () => NeedsCatchUp(job));
+        try
+        {
+            while (!task.IsCompleted)
+            {
+                var next = progress.Reader.WaitToReadAsync(stop.Token).AsTask();
+                if (await Task.WhenAny(task, next) == task || !await next)
+                {
+                    break;
+                }
+                if (progress.Reader.TryRead(out string? text))
+                {
+                    await _emit(new("partial", text, _clock.Elapsed.TotalSeconds, job.Start / 16000.0, job.End / 16000.0));
+                }
+            }
+            return await task;
+        }
+        finally
+        {
+            progress.Writer.TryComplete();
+            if (!task.IsCompleted)
+            {
+                // 网络先失败时，仍必须等工作池停止使用借入的音频再归还缓冲区。
+                stop.Cancel();
+                await ((Task)task).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            }
+        }
+    }
+
     /// <summary>
     /// 依次处理该会话的句段与预览任务，并在任务结束后归还音频租约。
     /// </summary>
     /// <returns>表示操作完成、取消或失败的异步任务。</returns>
     private async Task Work()
     {
+        (Job Source, AsrResult Result, double Wait)? completed = null;
         try
         {
             while (true)
@@ -295,6 +499,7 @@ public sealed class PhoneStream : IAsyncDisposable
                     lock (_sync)
                     {
                         job = _finals.Count > 0 ? _finals.Dequeue() : _preview;
+                        _decodingFinal = job?.Final == true;
                         if (job == _preview)
                         {
                             _preview = null;
@@ -319,10 +524,27 @@ public sealed class PhoneStream : IAsyncDisposable
 
                     try
                     {
-                        var result = await _transcribe(job.Pcm.Memory, job.PreviewCancellation?.Token ?? _stop.Token);
-                        if (job.Final || (job.PreviewCancellation?.IsCancellationRequested != true && job.Epoch == Volatile.Read(ref _epoch)))
+                        bool draft = _draft is not null && !job.Final && !job.Anticipated;
+                        bool reuse = completed?.Source.Matches(job) == true;
+                        var token = job.PreviewCancellation?.Token ?? _stop.Token;
+                        var result = reuse ? completed!.Value.Result
+                            : draft ? await _draft!(job.Pcm.Memory, token)
+                            : job.Final && _draft is not null ? await DecodeWithProgressAsync(job)
+                            : await _transcribe(job.Pcm.Memory, token, null, () => NeedsCatchUp(job));
+                        double wait = reuse ? completed!.Value.Wait
+                            : Math.Max(0, Stopwatch.GetElapsedTime(job.Created).TotalSeconds - result.TotalSeconds);
+                        completed = job.Anticipated ? (job, result, wait) : null;
+                        if (job.Final || (!job.Anticipated && (!draft || result.Text.Length > 0)
+                            && job.PreviewCancellation?.IsCancellationRequested != true && job.Epoch == Volatile.Read(ref _epoch)))
                         {
-                            await _emit(new(job.Final ? "final" : "partial", result.Text, _clock.Elapsed.TotalSeconds, job.Start / 16000.0, job.End / 16000.0, result.TotalSeconds));
+                            await _emit(new(job.Final ? "final" : "partial", result.Text, _clock.Elapsed.TotalSeconds, job.Start / 16000.0, job.End / 16000.0, result.TotalSeconds)
+                            {
+                                Timing = _draft is null ? null : new SpeechTiming(draft && !_endpoint.Adaptive, job.EndpointSeconds, wait, result.EncoderSeconds, result.DecoderSeconds, reuse)
+                                {
+                                    NpuRuns = result.NpuRuns,
+                                    DecoderNpuRuns = result.DecoderNpuRuns
+                                }
+                            });
                         }
                     }
                     catch (OperationCanceledException exception) when (!job.Final && job.PreviewCancellation?.IsCancellationRequested == true

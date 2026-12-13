@@ -17,7 +17,8 @@ internal sealed class DraftWindow
         _tokenizer = tokenizer;
         _remaining = [.. tokenizer.Encode(text + "。")];
         _punctuation = [.. new[] { "，", "。", "？", "！", "、", "：", "；" }.SelectMany(tokenizer.Encode)];
-        _window = 12;
+        // 短句首轮可以直接核验到句尾。长草稿先核验七个候选和一个额外预测，恰好使用一个八帧词表批次。
+        _window = Arm64Kernels.UseEight && _remaining.Count > 12 ? 7 : 12;
     }
 
     /// <summary>返回本次尝试的候选，给已确认的输入和末尾的额外预测各预留空间。</summary>
@@ -79,10 +80,39 @@ internal sealed class DraftWindow
         }
         if (found >= 0)
         {
+            // 重复短语中的同字不一定是跳读。检查原位置的后文是否还与批量预测对齐。
+            if (found >= 2 && verified + 2 < predictions.Length && _remaining.Count >= 3
+                && predictions[verified + 1] == _remaining[1] && (found + 1 >= _remaining.Count || _remaining[found + 1] != _remaining[1])
+                && !_punctuation.Contains(_remaining[1]))
+            {
+                return 1;
+            }
             return found + 1;
         }
         var actual = _tokenizer.Decode([token]);
         var first = _tokenizer.Decode([_remaining[0]]);
+        if (actual.Length > first.Length && first.Length > 0 && actual.StartsWith(first, StringComparison.Ordinal)
+            && actual.All(IsChinese))
+        {
+            // 声学候选可能漏掉多字词最后一个字。消费已经覆盖的完整词元，保留下一词的开头。
+            int length = first.Length, used = 1;
+            while (used < _remaining.Count && length < actual.Length)
+            {
+                string piece = _tokenizer.Decode([_remaining[used]]);
+                if (piece.Length == 0 || !actual.AsSpan(length).StartsWith(piece, StringComparison.Ordinal))
+                {
+                    break;
+                }
+                length += piece.Length;
+                ++used;
+            }
+            if (used > 1)
+            {
+                _misses = 0;
+                _window = 7;
+                return used;
+            }
+        }
         if (_punctuation.Contains(_remaining[0]) || first.StartsWith(actual, StringComparison.Ordinal) && first.Length > actual.Length)
         {
             return 0;

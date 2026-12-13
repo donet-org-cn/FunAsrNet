@@ -114,7 +114,10 @@ public sealed class FunEncoder
     /// <param name="outputRows">解码器实际读取的连续前缀行数。</param>
     /// <param name="observer">需要完整中间张量时接收快照的观察者。</param>
     /// <param name="draft">启用候选预测时接收汉字草稿，原有编码和观察点不变。</param>
-    internal float[] Encode(float[] fbank, int frames, int outputRows, Action<string, float[]>? observer = null, Action<string>? draft = null)
+    /// <param name="previewOnly">为真时只产生临时汉字候选，跳过音频适配层。</param>
+    /// <param name="cancellationToken">在编码层之间检查的取消令牌。</param>
+    internal float[] Encode(float[] fbank, int frames, int outputRows, Action<string, float[]>? observer = null, Action<string>? draft = null,
+        bool previewOnly = false, CancellationToken cancellationToken = default)
     {
         if (frames < 1 || frames > 1024 || fbank.Length != frames * 560 || outputRows < 1 || outputRows > frames)
         {
@@ -135,6 +138,7 @@ public sealed class FunEncoder
         observer?.Invoke("encoder0", x);
         for (int i = 0; i < _layers - 1; ++i)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             previous = x;
             x = Sanm(x, frames, $"audio_encoder.encoders.{i}.", true);
             TensorWorkspace.Release(previous);
@@ -147,6 +151,7 @@ public sealed class FunEncoder
         var early = draft is null ? null : TensorWorkspace.Copy(x);
         for (int i = 0; i < _tpLayers; ++i)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             previous = x;
             x = Sanm(x, frames, $"audio_encoder.tp_encoders.{i}.", true);
             TensorWorkspace.Release(previous);
@@ -164,9 +169,16 @@ public sealed class FunEncoder
             }
             TensorWorkspace.Release(early);
         }
+        cancellationToken.ThrowIfCancellationRequested();
+        if (previewOnly)
+        {
+            TensorWorkspace.Release(x);
+            return [];
+        }
         x = ReluProjection(x, frames, "audio_adaptor.linear1", "audio_adaptor.linear2");
         for (int i = 0; i < _adaptorLayers; ++i)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             string p = $"audio_adaptor.blocks.{i}.";
             var h = Norm(x, p + "norm1");
             // 成对注意力内核的奇数尾行使用另一种归约顺序。保留一个完整行块使所需行逐位相同。

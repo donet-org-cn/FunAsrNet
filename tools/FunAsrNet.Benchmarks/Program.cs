@@ -352,6 +352,12 @@ if (args[0] == "vulkan")
     return;
 }
 
+if (args[0] == "rockchip-asr")
+{
+    RockchipAsr.Run(args, Emit);
+    return;
+}
+
 if (args[0] == "check-draft")
 {
     if (args.Length < 3)

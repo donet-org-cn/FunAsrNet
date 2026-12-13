@@ -100,6 +100,20 @@ internal static class ConcurrentDemoChecks
         }));
         using var health = JsonDocument.Parse(await http.GetStringAsync("/health", cancellationToken));
         int limit = health.RootElement.GetProperty("maxSessions").GetInt32();
+        // 等待服务端完成刚才两个连接的关闭握手，避免误占共享设备上的其他会话。
+        for (int attempt = 0; ; attempt++)
+        {
+            using var state = JsonDocument.Parse(await http.GetStringAsync("/health", cancellationToken));
+            if (state.RootElement.GetProperty("activeSessions").GetInt32() == 0)
+            {
+                break;
+            }
+            if (attempt >= 20)
+            {
+                throw new InvalidOperationException("存在活动会话，已停止并发上限测试。");
+            }
+            await Task.Delay(100, cancellationToken);
+        }
         List<ClientWebSocket> held = [];
         try
         {

@@ -1,0 +1,1220 @@
+{
+  "date": "2026-12-13",
+  "board": "RK3588",
+  "kernel": "5.10.110",
+  "driver": "0.8.2",
+  "runtime": "10.0.14",
+  "librarySha256": "4468dbb8b56b9c534326af0ca0bce00f7b0b2e5859ade4dc5ae28b72683e3c71",
+  "benchmarksSha256": "00b76735e162fb90c0ceedd61ce5544529209d05e83a6576df0f617cb3131dab",
+  "arm64Sha256": "cb320800195b17ae541b5a5c4abec8cc43b56a90541224c621025d49079a7de5",
+  "source": "src/FunAsrNet.Server/wwwroot/sample.wav",
+  "sha256": "ea03e1f473ad1618a03da3327a545369cb8f6f06cb0f4115535e5a866167d47e",
+  "modelSha256": {
+    "encoder": "f92f91d01a24fbed6c863495b2ee8c6a6788144a02858b75743f0946668de8a2",
+    "decoder": "819f385dc0e035dccc3d9e7edaf6b7b044b8ba7ace63cbcbf84c7e397eecbf27",
+    "mandarinDraft": "ac582b1bbdcf235b52f9e0a0ff825d1fe310a7322494f94538a554d6148c42b3"
+  },
+  "rknnSha256": "d31fc19c85b85f6091b2bd0f6af9d962d5264a4e410bfb536402ec92bac738e8",
+  "cpuSet": "4-7",
+  "cpuDenominatorCores": 8,
+  "configFields": [
+    "cpuThreads",
+    "npuCores",
+    "splitMinChannels",
+    "vocabBlocks"
+  ],
+  "audioSeconds": 6,
+  "minimumPollIntervalMs": 50,
+  "pauseBetweenRequestsMs": 120,
+  "aggregation": "Per-config medians of measured requests within a run. NPU percentages averaged over the three cores and all polls between completion of the last verification and the last timed request of each group. Includes pauses.",
+  "transcripts": {
+    "6": "我想问我在滨海新区有房",
+    "4": "我想问我在。",
+    "2": "我想问。"
+  },
+  "verify": {
+    "rk3588-fp16": {
+      "groupCount": 14,
+      "perGroup": [
+        {
+          "seconds": 6,
+          "steps": 8,
+          "digest": "967DCA1A720F2943A16FA8739DED651F092B92A582CF3FBBE41D642983F23641",
+          "Text": "我想问我在滨海新区有房"
+        },
+        {
+          "seconds": 4,
+          "steps": 5,
+          "digest": "1DEDEB74602A3578A09E4815C85BF3E47FB0FE5159F4CE60FABA4F54A820CEF0",
+          "Text": "我想问我在。"
+        },
+        {
+          "seconds": 2,
+          "steps": 4,
+          "digest": "472FAACD3AADA3D2F578878EC0634FF4809E2D40EDEA495C8E55F238F6872D09",
+          "Text": "我想问。"
+        }
+      ]
+    },
+    "cpu": {
+      "groupCount": 2,
+      "perGroup": [
+        {
+          "seconds": 6,
+          "steps": 8,
+          "digest": "7B77E2B435B4A70146297E3A68A2141CBFD8FD01838FD83842B597F0EDF8C41D",
+          "Text": "我想问我在滨海新区有房"
+        },
+        {
+          "seconds": 4,
+          "steps": 5,
+          "digest": "1C708A535B7A4196481F40E55F937973F9AD874E60CACC700926E495FD6D0DFF",
+          "Text": "我想问我在。"
+        },
+        {
+          "seconds": 2,
+          "steps": 4,
+          "digest": "256356F5A7CE280CE8A35C2423BB03ACBD38A47D147D4B950A9E7E9332BB14D6",
+          "Text": "我想问。"
+        }
+      ]
+    }
+  },
+  "sweep": {
+    "summary": {
+      "2,3,1536,6": {
+        "samples": 8,
+        "elapsed": 1.248693,
+        "EncoderSeconds": 0.938711,
+        "DecoderSeconds": 0.348677,
+        "cpuSeconds": 1.762527,
+        "cpuPct": 17.783697,
+        "elapsedRange": [
+          0.9644815,
+          1.4916783
+        ],
+        "npuMean": 9.12,
+        "perCoreMean": [
+          15.271,
+          6.241,
+          5.847
+        ],
+        "maximumSingleCore": 26,
+        "totalCalls": 639,
+        "decoderCalls": 48
+      },
+      "2,3,1536,0": {
+        "samples": 8,
+        "elapsed": 1.377557,
+        "EncoderSeconds": 1.057104,
+        "DecoderSeconds": 0.315169,
+        "cpuSeconds": 1.970366,
+        "cpuPct": 17.877146,
+        "elapsedRange": [
+          1.1016773,
+          1.5671724
+        ],
+        "npuMean": 8.508,
+        "perCoreMean": [
+          14.794,
+          5.839,
+          4.89
+        ],
+        "maximumSingleCore": 22,
+        "totalCalls": 591,
+        "decoderCalls": 0
+      },
+      "2,3,1536,21": {
+        "samples": 8,
+        "elapsed": 1.485946,
+        "EncoderSeconds": 1.099459,
+        "DecoderSeconds": 0.392985,
+        "cpuSeconds": 2.08314,
+        "cpuPct": 17.483418,
+        "elapsedRange": [
+          0.813594,
+          1.6184335
+        ],
+        "npuMean": 8.777,
+        "perCoreMean": [
+          14.036,
+          5.677,
+          6.619
+        ],
+        "maximumSingleCore": 20,
+        "totalCalls": 759,
+        "decoderCalls": 168
+      },
+      "2,3,1536,37": {
+        "samples": 8,
+        "elapsed": 1.58214,
+        "EncoderSeconds": 1.146088,
+        "DecoderSeconds": 0.426911,
+        "cpuSeconds": 2.159269,
+        "cpuPct": 16.887555,
+        "elapsedRange": [
+          0.950657,
+          1.6683596
+        ],
+        "npuMean": 9.056,
+        "perCoreMean": [
+          14.105,
+          5.582,
+          7.481
+        ],
+        "maximumSingleCore": 24,
+        "totalCalls": 887,
+        "decoderCalls": 296
+      },
+      "2,3,0,6": {
+        "samples": 4,
+        "elapsed": 1.382958,
+        "EncoderSeconds": 1.0583,
+        "DecoderSeconds": 0.324651,
+        "cpuSeconds": 2.079814,
+        "cpuPct": 18.799205,
+        "elapsedRange": [
+          1.2553528,
+          1.437419
+        ],
+        "npuMean": 11.235,
+        "perCoreMean": [
+          11.67,
+          11.624,
+          10.413
+        ],
+        "maximumSingleCore": 18,
+        "totalCalls": 945,
+        "decoderCalls": 48
+      },
+      "2,1,1536,0": {
+        "samples": 4,
+        "elapsed": 1.372713,
+        "EncoderSeconds": 1.051426,
+        "DecoderSeconds": 0.305163,
+        "cpuSeconds": 1.74774,
+        "cpuPct": 15.889347,
+        "elapsedRange": [
+          1.1684882,
+          1.5413513
+        ],
+        "npuMean": 7.284,
+        "perCoreMean": [
+          21.852,
+          0.0,
+          0.0
+        ],
+        "maximumSingleCore": 28,
+        "totalCalls": 299,
+        "decoderCalls": 0
+      }
+    },
+    "groups": [
+      {
+        "config": "2,3,1536,6",
+        "loadSamples": 106,
+        "coreSum": [
+          1736,
+          705,
+          667
+        ],
+        "maximumSingleCore": 26,
+        "systemCpuPct": 31.411,
+        "measure": [
+          {
+            "elapsed": 1.3061393,
+            "EncoderSeconds": 0.9390749,
+            "DecoderSeconds": 0.3670563,
+            "cpuSeconds": 1.874292,
+            "cpuPct": 17.937329,
+            "NpuRuns": 639,
+            "DecoderNpuRuns": 48
+          },
+          {
+            "elapsed": 1.4186889,
+            "EncoderSeconds": 1.0425348,
+            "DecoderSeconds": 0.3761452999999999,
+            "cpuSeconds": 2.003456,
+            "cpuPct": 17.652355,
+            "NpuRuns": 639,
+            "DecoderNpuRuns": 48
+          },
+          {
+            "elapsed": 1.289312,
+            "EncoderSeconds": 0.9464937,
+            "DecoderSeconds": 0.3428095,
+            "cpuSeconds": 1.788979,
+            "cpuPct": 17.344318,
+            "NpuRuns": 639,
+            "DecoderNpuRuns": 48
+          },
+          {
+            "elapsed": 1.2080735,
+            "EncoderSeconds": 0.8774459,
+            "DecoderSeconds": 0.3306182000000001,
+            "cpuSeconds": 1.64884,
+            "cpuPct": 17.060634,
+            "NpuRuns": 639,
+            "DecoderNpuRuns": 48
+          }
+        ],
+        "perCoreMean": [
+          16.3774,
+          6.6509,
+          6.2925
+        ]
+      },
+      {
+        "config": "2,3,1536,0",
+        "loadSamples": 108,
+        "coreSum": [
+          1624,
+          657,
+          527
+        ],
+        "maximumSingleCore": 22,
+        "systemCpuPct": 30.694,
+        "measure": [
+          {
+            "elapsed": 1.4115315,
+            "EncoderSeconds": 1.1000553,
+            "DecoderSeconds": 0.3114680000000001,
+            "cpuSeconds": 2.027999,
+            "cpuPct": 17.959208,
+            "NpuRuns": 591,
+            "DecoderNpuRuns": 0
+          },
+          {
+            "elapsed": 1.1016773,
+            "EncoderSeconds": 0.8004324,
+            "DecoderSeconds": 0.30123639999999985,
+            "cpuSeconds": 1.523304,
+            "cpuPct": 17.283918,
+            "NpuRuns": 591,
+            "DecoderNpuRuns": 0
+          },
+          {
+            "elapsed": 1.5042389,
+            "EncoderSeconds": 1.1853364,
+            "DecoderSeconds": 0.31889429999999996,
+            "cpuSeconds": 2.185699,
+            "cpuPct": 18.162831,
+            "NpuRuns": 591,
+            "DecoderNpuRuns": 0
+          },
+          {
+            "elapsed": 1.3435825,
+            "EncoderSeconds": 1.0141521,
+            "DecoderSeconds": 0.32942230000000006,
+            "cpuSeconds": 1.912733,
+            "cpuPct": 17.795083,
+            "NpuRuns": 591,
+            "DecoderNpuRuns": 0
+          }
+        ],
+        "perCoreMean": [
+          15.037,
+          6.0833,
+          4.8796
+        ]
+      },
+      {
+        "config": "2,3,1536,21",
+        "loadSamples": 109,
+        "coreSum": [
+          1512,
+          603,
+          734
+        ],
+        "maximumSingleCore": 20,
+        "systemCpuPct": 32.154,
+        "measure": [
+          {
+            "elapsed": 1.4597246,
+            "EncoderSeconds": 1.0611757,
+            "DecoderSeconds": 0.3985396000000001,
+            "cpuSeconds": 2.03269,
+            "cpuPct": 17.406451,
+            "NpuRuns": 759,
+            "DecoderNpuRuns": 168
+          },
+          {
+            "elapsed": 1.5972572,
+            "EncoderSeconds": 1.2431279,
+            "DecoderSeconds": 0.35411970000000004,
+            "cpuSeconds": 2.305193,
+            "cpuPct": 18.040246,
+            "NpuRuns": 759,
+            "DecoderNpuRuns": 168
+          },
+          {
+            "elapsed": 0.813594,
+            "EncoderSeconds": 0.4261553,
+            "DecoderSeconds": 0.38742999999999994,
+            "cpuSeconds": 1.127326,
+            "cpuPct": 17.320156,
+            "NpuRuns": 759,
+            "DecoderNpuRuns": 168
+          },
+          {
+            "elapsed": 1.5721674,
+            "EncoderSeconds": 1.1377418,
+            "DecoderSeconds": 0.4344175000000001,
+            "cpuSeconds": 2.208629,
+            "cpuPct": 17.560384,
+            "NpuRuns": 759,
+            "DecoderNpuRuns": 168
+          }
+        ],
+        "perCoreMean": [
+          13.8716,
+          5.5321,
+          6.7339
+        ]
+      },
+      {
+        "config": "2,3,1536,37",
+        "loadSamples": 124,
+        "coreSum": [
+          1740,
+          694,
+          932
+        ],
+        "maximumSingleCore": 24,
+        "systemCpuPct": 32.313,
+        "measure": [
+          {
+            "elapsed": 1.6683596,
+            "EncoderSeconds": 1.1797563,
+            "DecoderSeconds": 0.48859490000000005,
+            "cpuSeconds": 2.265056,
+            "cpuPct": 16.970682,
+            "NpuRuns": 887,
+            "DecoderNpuRuns": 296
+          },
+          {
+            "elapsed": 1.6062207,
+            "EncoderSeconds": 1.1961078,
+            "DecoderSeconds": 0.4101047,
+            "cpuSeconds": 2.222356,
+            "cpuPct": 17.294915,
+            "NpuRuns": 887,
+            "DecoderNpuRuns": 296
+          },
+          {
+            "elapsed": 1.4112873,
+            "EncoderSeconds": 0.9961966,
+            "DecoderSeconds": 0.4150811000000001,
+            "cpuSeconds": 1.834435,
+            "cpuPct": 16.247888,
+            "NpuRuns": 887,
+            "DecoderNpuRuns": 296
+          },
+          {
+            "elapsed": 1.5580601,
+            "EncoderSeconds": 1.1713545,
+            "DecoderSeconds": 0.38669599999999993,
+            "cpuSeconds": 2.14385,
+            "cpuPct": 17.199673,
+            "NpuRuns": 887,
+            "DecoderNpuRuns": 296
+          }
+        ],
+        "perCoreMean": [
+          14.0323,
+          5.5968,
+          7.5161
+        ]
+      },
+      {
+        "config": "2,3,0,6",
+        "loadSamples": 109,
+        "coreSum": [
+          1272,
+          1267,
+          1135
+        ],
+        "maximumSingleCore": 18,
+        "systemCpuPct": 31.129,
+        "measure": [
+          {
+            "elapsed": 1.3720979,
+            "EncoderSeconds": 1.0369376,
+            "DecoderSeconds": 0.3351535000000001,
+            "cpuSeconds": 2.072136,
+            "cpuPct": 18.877443,
+            "NpuRuns": 945,
+            "DecoderNpuRuns": 48
+          },
+          {
+            "elapsed": 1.437419,
+            "EncoderSeconds": 1.0896863,
+            "DecoderSeconds": 0.34772369999999997,
+            "cpuSeconds": 2.173278,
+            "cpuPct": 18.899134,
+            "NpuRuns": 945,
+            "DecoderNpuRuns": 48
+          },
+          {
+            "elapsed": 1.2553528,
+            "EncoderSeconds": 0.9504109,
+            "DecoderSeconds": 0.3049335000000001,
+            "cpuSeconds": 1.840874,
+            "cpuPct": 18.330245,
+            "NpuRuns": 945,
+            "DecoderNpuRuns": 48
+          },
+          {
+            "elapsed": 1.3938189,
+            "EncoderSeconds": 1.0796627,
+            "DecoderSeconds": 0.3141482999999998,
+            "cpuSeconds": 2.087491,
+            "cpuPct": 18.720967,
+            "NpuRuns": 945,
+            "DecoderNpuRuns": 48
+          }
+        ],
+        "perCoreMean": [
+          11.6697,
+          11.6239,
+          10.4128
+        ]
+      },
+      {
+        "config": "2,1,1536,0",
+        "loadSamples": 108,
+        "coreSum": [
+          2360,
+          0,
+          0
+        ],
+        "maximumSingleCore": 28,
+        "systemCpuPct": 30.402,
+        "measure": [
+          {
+            "elapsed": 1.5413513,
+            "EncoderSeconds": 1.2384812,
+            "DecoderSeconds": 0.3028617,
+            "cpuSeconds": 2.006162,
+            "cpuPct": 16.269507,
+            "NpuRuns": 299,
+            "DecoderNpuRuns": 0
+          },
+          {
+            "elapsed": 1.1684882,
+            "EncoderSeconds": 0.8646755,
+            "DecoderSeconds": 0.30380249999999986,
+            "cpuSeconds": 1.38749,
+            "cpuPct": 14.84279,
+            "NpuRuns": 299,
+            "DecoderNpuRuns": 0
+          },
+          {
+            "elapsed": 1.4950682,
+            "EncoderSeconds": 1.1590274,
+            "DecoderSeconds": 0.3360308999999999,
+            "cpuSeconds": 1.934899,
+            "cpuPct": 16.177347,
+            "NpuRuns": 299,
+            "DecoderNpuRuns": 0
+          },
+          {
+            "elapsed": 1.2503583,
+            "EncoderSeconds": 0.943824,
+            "DecoderSeconds": 0.30652429999999997,
+            "cpuSeconds": 1.560582,
+            "cpuPct": 15.601348,
+            "NpuRuns": 299,
+            "DecoderNpuRuns": 0
+          }
+        ],
+        "perCoreMean": [
+          21.8519,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "config": "2,3,1536,37",
+        "loadSamples": 115,
+        "coreSum": [
+          1631,
+          640,
+          856
+        ],
+        "maximumSingleCore": 22,
+        "systemCpuPct": 30.38,
+        "measure": [
+          {
+            "elapsed": 1.5499969,
+            "EncoderSeconds": 1.0673552,
+            "DecoderSeconds": 0.48263199999999995,
+            "cpuSeconds": 2.083745,
+            "cpuPct": 16.804429,
+            "NpuRuns": 887,
+            "DecoderNpuRuns": 296
+          },
+          {
+            "elapsed": 1.6228343,
+            "EncoderSeconds": 1.1840844,
+            "DecoderSeconds": 0.43874000000000013,
+            "cpuSeconds": 2.234375,
+            "cpuPct": 17.210437,
+            "NpuRuns": 887,
+            "DecoderNpuRuns": 296
+          },
+          {
+            "elapsed": 1.6323425,
+            "EncoderSeconds": 1.120821,
+            "DecoderSeconds": 0.5115117999999998,
+            "cpuSeconds": 2.174688,
+            "cpuPct": 16.653123,
+            "NpuRuns": 887,
+            "DecoderNpuRuns": 296
+          },
+          {
+            "elapsed": 0.950657,
+            "EncoderSeconds": 0.5562318,
+            "DecoderSeconds": 0.3944135999999999,
+            "cpuSeconds": 1.14415,
+            "cpuPct": 15.044201,
+            "NpuRuns": 887,
+            "DecoderNpuRuns": 296
+          }
+        ],
+        "perCoreMean": [
+          14.1826,
+          5.5652,
+          7.4435
+        ]
+      },
+      {
+        "config": "2,3,1536,21",
+        "loadSamples": 114,
+        "coreSum": [
+          1618,
+          663,
+          742
+        ],
+        "maximumSingleCore": 19,
+        "systemCpuPct": 30.545,
+        "measure": [
+          {
+            "elapsed": 1.6184335,
+            "EncoderSeconds": 1.1820958,
+            "DecoderSeconds": 0.4363292000000001,
+            "cpuSeconds": 2.29457,
+            "cpuPct": 17.722152,
+            "NpuRuns": 759,
+            "DecoderNpuRuns": 168
+          },
+          {
+            "elapsed": 1.5121677,
+            "EncoderSeconds": 1.1621829,
+            "DecoderSeconds": 0.349977,
+            "cpuSeconds": 2.13359,
+            "cpuPct": 17.63685,
+            "NpuRuns": 759,
+            "DecoderNpuRuns": 168
+          },
+          {
+            "elapsed": 1.3912802,
+            "EncoderSeconds": 1.0114134,
+            "DecoderSeconds": 0.3798583,
+            "cpuSeconds": 1.909899,
+            "cpuPct": 17.159547,
+            "NpuRuns": 759,
+            "DecoderNpuRuns": 168
+          },
+          {
+            "elapsed": 1.2127546,
+            "EncoderSeconds": 0.81044,
+            "DecoderSeconds": 0.40230469999999996,
+            "cpuSeconds": 1.653388,
+            "cpuPct": 17.041659,
+            "NpuRuns": 759,
+            "DecoderNpuRuns": 168
+          }
+        ],
+        "perCoreMean": [
+          14.193,
+          5.8158,
+          6.5088
+        ]
+      },
+      {
+        "config": "2,3,1536,0",
+        "loadSamples": 110,
+        "coreSum": [
+          1601,
+          616,
+          539
+        ],
+        "maximumSingleCore": 22,
+        "systemCpuPct": 32.44,
+        "measure": [
+          {
+            "elapsed": 1.2446274,
+            "EncoderSeconds": 0.9477875,
+            "DecoderSeconds": 0.29683229999999994,
+            "cpuSeconds": 1.734453,
+            "cpuPct": 17.4194,
+            "NpuRuns": 591,
+            "DecoderNpuRuns": 0
+          },
+          {
+            "elapsed": 1.5671724,
+            "EncoderSeconds": 1.2482943,
+            "DecoderSeconds": 0.31887,
+            "cpuSeconds": 2.288938,
+            "cpuPct": 18.25691,
+            "NpuRuns": 591,
+            "DecoderNpuRuns": 0
+          },
+          {
+            "elapsed": 1.4871974,
+            "EncoderSeconds": 1.162681,
+            "DecoderSeconds": 0.324508,
+            "cpuSeconds": 2.162425,
+            "cpuPct": 18.175336,
+            "NpuRuns": 591,
+            "DecoderNpuRuns": 0
+          },
+          {
+            "elapsed": 1.3087871,
+            "EncoderSeconds": 1.0081597,
+            "DecoderSeconds": 0.3006188999999999,
+            "cpuSeconds": 1.805951,
+            "cpuPct": 17.248327,
+            "NpuRuns": 591,
+            "DecoderNpuRuns": 0
+          }
+        ],
+        "perCoreMean": [
+          14.5545,
+          5.6,
+          4.9
+        ]
+      },
+      {
+        "config": "2,3,1536,6",
+        "loadSamples": 97,
+        "coreSum": [
+          1364,
+          562,
+          520
+        ],
+        "maximumSingleCore": 19,
+        "systemCpuPct": 32.718,
+        "measure": [
+          {
+            "elapsed": 1.2042466,
+            "EncoderSeconds": 0.9383465,
+            "DecoderSeconds": 0.26589220000000013,
+            "cpuSeconds": 1.736075,
+            "cpuPct": 18.020344,
+            "NpuRuns": 639,
+            "DecoderNpuRuns": 48
+          },
+          {
+            "elapsed": 0.9644815,
+            "EncoderSeconds": 0.6057719,
+            "DecoderSeconds": 0.35870369999999996,
+            "cpuSeconds": 1.429736,
+            "cpuPct": 18.529853,
+            "NpuRuns": 639,
+            "DecoderNpuRuns": 48
+          },
+          {
+            "elapsed": 1.4916783,
+            "EncoderSeconds": 1.137123,
+            "DecoderSeconds": 0.3545448,
+            "cpuSeconds": 2.137878,
+            "cpuPct": 17.915039,
+            "NpuRuns": 639,
+            "DecoderNpuRuns": 48
+          },
+          {
+            "elapsed": 1.1358368,
+            "EncoderSeconds": 0.8816128,
+            "DecoderSeconds": 0.25421490000000013,
+            "cpuSeconds": 1.564209,
+            "cpuPct": 17.21428,
+            "NpuRuns": 639,
+            "DecoderNpuRuns": 48
+          }
+        ],
+        "perCoreMean": [
+          14.0619,
+          5.7938,
+          5.3608
+        ]
+      }
+    ],
+    "idleSystemCpuPct": 14.21,
+    "excluded": "After 10 complete groups the 183 s time limit interrupted the verification phase of an additional 4,3,1536,6 group. This configuration was rerun in npuControl."
+  },
+  "npuControl": {
+    "summary": {
+      "4,3,1536,6": {
+        "samples": 4,
+        "elapsed": 1.181467,
+        "EncoderSeconds": 0.909387,
+        "DecoderSeconds": 0.227552,
+        "cpuSeconds": 2.216544,
+        "cpuPct": 25.11976,
+        "elapsedRange": [
+          0.6918904,
+          1.2238288
+        ],
+        "npuMean": 10.833,
+        "perCoreMean": [
+          18.284,
+          7.284,
+          6.932
+        ],
+        "maximumSingleCore": 26,
+        "totalCalls": 639,
+        "decoderCalls": 48
+      },
+      "4,3,1536,37": {
+        "samples": 4,
+        "elapsed": 1.274574,
+        "EncoderSeconds": 0.929453,
+        "DecoderSeconds": 0.320779,
+        "cpuSeconds": 2.366885,
+        "cpuPct": 23.648647,
+        "elapsedRange": [
+          1.1983192,
+          1.3323617
+        ],
+        "npuMean": 11.275,
+        "perCoreMean": [
+          17.412,
+          7.294,
+          9.118
+        ],
+        "maximumSingleCore": 21,
+        "totalCalls": 887,
+        "decoderCalls": 296
+      },
+      "4,3,1536,0": {
+        "samples": 4,
+        "elapsed": 1.229279,
+        "EncoderSeconds": 1.00323,
+        "DecoderSeconds": 0.218944,
+        "cpuSeconds": 2.514719,
+        "cpuPct": 25.677202,
+        "elapsedRange": [
+          0.8869543,
+          1.3016314
+        ],
+        "npuMean": 10.34,
+        "perCoreMean": [
+          17.179,
+          7.326,
+          6.516
+        ],
+        "maximumSingleCore": 20,
+        "totalCalls": 591,
+        "decoderCalls": 0
+      },
+      "2,3,1536,6": {
+        "samples": 4,
+        "elapsed": 1.390527,
+        "EncoderSeconds": 1.060073,
+        "DecoderSeconds": 0.346981,
+        "cpuSeconds": 1.988156,
+        "cpuPct": 17.962082,
+        "elapsedRange": [
+          1.1522054,
+          1.4166255
+        ],
+        "npuMean": 9.458,
+        "perCoreMean": [
+          16.028,
+          6.467,
+          5.879
+        ],
+        "maximumSingleCore": 19,
+        "totalCalls": 639,
+        "decoderCalls": 48
+      }
+    },
+    "groups": [
+      {
+        "config": "4,3,1536,6",
+        "loadSamples": 88,
+        "coreSum": [
+          1609,
+          641,
+          610
+        ],
+        "maximumSingleCore": 26,
+        "systemCpuPct": 37.278,
+        "measure": [
+          {
+            "elapsed": 1.2238288,
+            "EncoderSeconds": 1.000837,
+            "DecoderSeconds": 0.22298370000000012,
+            "cpuSeconds": 2.493379,
+            "cpuPct": 25.466991,
+            "NpuRuns": 639,
+            "DecoderNpuRuns": 48
+          },
+          {
+            "elapsed": 0.6918904,
+            "EncoderSeconds": 0.4860201,
+            "DecoderSeconds": 0.20586239999999995,
+            "cpuSeconds": 1.512001,
+            "cpuPct": 27.316483,
+            "NpuRuns": 639,
+            "DecoderNpuRuns": 48
+          },
+          {
+            "elapsed": 1.1871895,
+            "EncoderSeconds": 0.9550607,
+            "DecoderSeconds": 0.23211969999999993,
+            "cpuSeconds": 2.352775,
+            "cpuPct": 24.77253,
+            "NpuRuns": 639,
+            "DecoderNpuRuns": 48
+          },
+          {
+            "elapsed": 1.1757438,
+            "EncoderSeconds": 0.8637139,
+            "DecoderSeconds": 0.31201999999999996,
+            "cpuSeconds": 2.080313,
+            "cpuPct": 22.116989,
+            "NpuRuns": 639,
+            "DecoderNpuRuns": 48
+          }
+        ],
+        "perCoreMean": [
+          18.2841,
+          7.2841,
+          6.9318
+        ]
+      },
+      {
+        "config": "4,3,1536,37",
+        "loadSamples": 102,
+        "coreSum": [
+          1776,
+          744,
+          930
+        ],
+        "maximumSingleCore": 21,
+        "systemCpuPct": 36.049,
+        "measure": [
+          {
+            "elapsed": 1.1983192,
+            "EncoderSeconds": 0.8654734,
+            "DecoderSeconds": 0.33283850000000004,
+            "cpuSeconds": 2.230972,
+            "cpuPct": 23.271888,
+            "NpuRuns": 887,
+            "DecoderNpuRuns": 296
+          },
+          {
+            "elapsed": 1.3021627,
+            "EncoderSeconds": 0.9934331,
+            "DecoderSeconds": 0.3087194000000001,
+            "cpuSeconds": 2.502799,
+            "cpuPct": 24.025406,
+            "NpuRuns": 887,
+            "DecoderNpuRuns": 296
+          },
+          {
+            "elapsed": 1.3323617,
+            "EncoderSeconds": 1.0317954,
+            "DecoderSeconds": 0.30055759999999987,
+            "cpuSeconds": 2.574308,
+            "cpuPct": 24.151737,
+            "NpuRuns": 887,
+            "DecoderNpuRuns": 296
+          },
+          {
+            "elapsed": 1.2469849,
+            "EncoderSeconds": 0.8368908,
+            "DecoderSeconds": 0.4100814999999999,
+            "cpuSeconds": 1.953038,
+            "cpuPct": 19.577603,
+            "NpuRuns": 887,
+            "DecoderNpuRuns": 296
+          }
+        ],
+        "perCoreMean": [
+          17.4118,
+          7.2941,
+          9.1176
+        ]
+      },
+      {
+        "config": "4,3,1536,0",
+        "loadSamples": 95,
+        "coreSum": [
+          1632,
+          696,
+          619
+        ],
+        "maximumSingleCore": 20,
+        "systemCpuPct": 38.208,
+        "measure": [
+          {
+            "elapsed": 1.2301637,
+            "EncoderSeconds": 1.0179257,
+            "DecoderSeconds": 0.21222980000000002,
+            "cpuSeconds": 2.506697,
+            "cpuPct": 25.471173,
+            "NpuRuns": 591,
+            "DecoderNpuRuns": 0
+          },
+          {
+            "elapsed": 0.8869543,
+            "EncoderSeconds": 0.6713494,
+            "DecoderSeconds": 0.21559680000000003,
+            "cpuSeconds": 1.922389,
+            "cpuPct": 27.09256,
+            "NpuRuns": 591,
+            "DecoderNpuRuns": 0
+          },
+          {
+            "elapsed": 1.2283938,
+            "EncoderSeconds": 1.0060963,
+            "DecoderSeconds": 0.2222902,
+            "cpuSeconds": 2.543584,
+            "cpuPct": 25.883231,
+            "NpuRuns": 591,
+            "DecoderNpuRuns": 0
+          },
+          {
+            "elapsed": 1.3016314,
+            "EncoderSeconds": 1.0003632,
+            "DecoderSeconds": 0.3012600999999999,
+            "cpuSeconds": 2.522742,
+            "cpuPct": 24.226732,
+            "NpuRuns": 591,
+            "DecoderNpuRuns": 0
+          }
+        ],
+        "perCoreMean": [
+          17.1789,
+          7.3263,
+          6.5158
+        ]
+      },
+      {
+        "config": "2,3,1536,6",
+        "loadSamples": 107,
+        "coreSum": [
+          1715,
+          692,
+          629
+        ],
+        "maximumSingleCore": 19,
+        "systemCpuPct": 30.648,
+        "measure": [
+          {
+            "elapsed": 1.3730943,
+            "EncoderSeconds": 1.0758346,
+            "DecoderSeconds": 0.29725159999999984,
+            "cpuSeconds": 1.951697,
+            "cpuPct": 17.767325,
+            "NpuRuns": 639,
+            "DecoderNpuRuns": 48
+          },
+          {
+            "elapsed": 1.4166255,
+            "EncoderSeconds": 1.07917,
+            "DecoderSeconds": 0.3374471000000001,
+            "cpuSeconds": 2.057657,
+            "cpuPct": 18.156325,
+            "NpuRuns": 639,
+            "DecoderNpuRuns": 48
+          },
+          {
+            "elapsed": 1.4079594,
+            "EncoderSeconds": 1.0443118,
+            "DecoderSeconds": 0.36363879999999993,
+            "cpuSeconds": 2.024615,
+            "cpuPct": 17.974728,
+            "NpuRuns": 639,
+            "DecoderNpuRuns": 48
+          },
+          {
+            "elapsed": 1.1522054,
+            "EncoderSeconds": 0.7956827,
+            "DecoderSeconds": 0.3565142000000001,
+            "cpuSeconds": 1.654515,
+            "cpuPct": 17.949436,
+            "NpuRuns": 639,
+            "DecoderNpuRuns": 48
+          }
+        ],
+        "perCoreMean": [
+          16.028,
+          6.4673,
+          5.8785
+        ]
+      }
+    ],
+    "idleSystemCpuPct": 14.45
+  },
+  "cpuControl": {
+    "summary": {
+      "2,0,0,0": {
+        "samples": 4,
+        "elapsed": 1.452396,
+        "EncoderSeconds": 1.066223,
+        "DecoderSeconds": 0.38616,
+        "cpuSeconds": 2.861967,
+        "cpuPct": 24.617377,
+        "elapsedRange": [
+          1.4439415,
+          1.4622964
+        ],
+        "npuMean": 0.0,
+        "perCoreMean": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "maximumSingleCore": 0,
+        "totalCalls": 0,
+        "decoderCalls": 0
+      },
+      "4,0,0,0": {
+        "samples": 4,
+        "elapsed": 0.904313,
+        "EncoderSeconds": 0.593049,
+        "DecoderSeconds": 0.312355,
+        "cpuSeconds": 3.492749,
+        "cpuPct": 48.281264,
+        "elapsedRange": [
+          0.8475846,
+          1.0202842
+        ],
+        "npuMean": 0.0,
+        "perCoreMean": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "maximumSingleCore": 0,
+        "totalCalls": 0,
+        "decoderCalls": 0
+      }
+    },
+    "groups": [
+      {
+        "config": "2,0,0,0",
+        "loadSamples": 121,
+        "coreSum": [
+          0,
+          0,
+          0
+        ],
+        "maximumSingleCore": 0,
+        "systemCpuPct": 31.507,
+        "measure": [
+          {
+            "elapsed": 1.4622964,
+            "EncoderSeconds": 1.0731696,
+            "DecoderSeconds": 0.3891158000000001,
+            "cpuSeconds": 2.879812,
+            "cpuPct": 24.617205,
+            "NpuRuns": 0,
+            "DecoderNpuRuns": 0
+          },
+          {
+            "elapsed": 1.4543685,
+            "EncoderSeconds": 1.0670614,
+            "DecoderSeconds": 0.38729219999999986,
+            "cpuSeconds": 2.864239,
+            "cpuPct": 24.617549,
+            "NpuRuns": 0,
+            "DecoderNpuRuns": 0
+          },
+          {
+            "elapsed": 1.4439415,
+            "EncoderSeconds": 1.0619426,
+            "DecoderSeconds": 0.38198489999999996,
+            "cpuSeconds": 2.836155,
+            "cpuPct": 24.552198,
+            "NpuRuns": 0,
+            "DecoderNpuRuns": 0
+          },
+          {
+            "elapsed": 1.4504245,
+            "EncoderSeconds": 1.065384,
+            "DecoderSeconds": 0.38502709999999984,
+            "cpuSeconds": 2.859694,
+            "cpuPct": 24.645319,
+            "NpuRuns": 0,
+            "DecoderNpuRuns": 0
+          }
+        ],
+        "perCoreMean": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "config": "4,0,0,0",
+        "loadSamples": 78,
+        "coreSum": [
+          0,
+          0,
+          0
+        ],
+        "maximumSingleCore": 0,
+        "systemCpuPct": 54.627,
+        "measure": [
+          {
+            "elapsed": 0.8967287,
+            "EncoderSeconds": 0.5882951,
+            "DecoderSeconds": 0.30841760000000007,
+            "cpuSeconds": 3.482446,
+            "cpuPct": 48.543751,
+            "NpuRuns": 0,
+            "DecoderNpuRuns": 0
+          },
+          {
+            "elapsed": 1.0202842,
+            "EncoderSeconds": 0.7046506,
+            "DecoderSeconds": 0.3156195999999999,
+            "cpuSeconds": 3.609819,
+            "cpuPct": 44.225655,
+            "NpuRuns": 0,
+            "DecoderNpuRuns": 0
+          },
+          {
+            "elapsed": 0.8475846,
+            "EncoderSeconds": 0.5369416,
+            "DecoderSeconds": 0.3106314,
+            "cpuSeconds": 3.359988,
+            "cpuPct": 49.552399,
+            "NpuRuns": 0,
+            "DecoderNpuRuns": 0
+          },
+          {
+            "elapsed": 0.9118964,
+            "EncoderSeconds": 0.5978037,
+            "DecoderSeconds": 0.314079,
+            "cpuSeconds": 3.503052,
+            "cpuPct": 48.018777,
+            "NpuRuns": 0,
+            "DecoderNpuRuns": 0
+          }
+        ],
+        "perCoreMean": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    ]
+  }
+}

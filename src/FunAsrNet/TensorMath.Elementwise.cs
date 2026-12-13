@@ -34,7 +34,9 @@ public sealed partial class TensorMath
         var y = TensorWorkspace.Allocate(x.Length);
         if (team is not null && x.Length >= 16384 && x.Length / width >= 16)
         {
-            team.For(x.Length / width, row => VectorNormRows(x, y, width, scale, bias, epsilon, rms, row * width, (row + 1) * width));
+            // 编码器归一化后紧接设备投影，而解码器的 RMSNorm 后仍由 CPU 验证词元。
+            team.For(x.Length / width, row => VectorNormRows(x, y, width, scale, bias, epsilon, rms, row * width, (row + 1) * width),
+                team.ShortWait || !rms && team.FloatBackend is Rk3568EncoderBackend);
         }
         else
         {

@@ -331,24 +331,37 @@ public sealed partial class TensorMath
     /// <param name="y">当前操作的输出存储区。</param>
     /// <param name="at">目标数组的起始元素位置。</param>
     /// <param name="stride">输入或输出的行步长，单位为元素。</param>
+    /// <param name="skip">需要在转置后相加的同形状残差。</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void StoreTransposed(
+    internal static void StoreTransposed(
         Vector128<float> a,
         Vector128<float> b,
         Vector128<float> c,
         Vector128<float> d,
         float[] y,
         int at,
-        int stride)
+        int stride,
+        float[]? skip = null)
     {
         var ab0 = AdvSimd.Arm64.ZipLow(a, b);
         var ab1 = AdvSimd.Arm64.ZipHigh(a, b);
         var cd0 = AdvSimd.Arm64.ZipLow(c, d);
         var cd1 = AdvSimd.Arm64.ZipHigh(c, d);
-        AdvSimd.Arm64.ZipLow(ab0.AsInt64(), cd0.AsInt64()).AsSingle().StoreUnsafe(ref y[at]);
-        AdvSimd.Arm64.ZipHigh(ab0.AsInt64(), cd0.AsInt64()).AsSingle().StoreUnsafe(ref y[at + stride]);
-        AdvSimd.Arm64.ZipLow(ab1.AsInt64(), cd1.AsInt64()).AsSingle().StoreUnsafe(ref y[at + 2 * stride]);
-        AdvSimd.Arm64.ZipHigh(ab1.AsInt64(), cd1.AsInt64()).AsSingle().StoreUnsafe(ref y[at + 3 * stride]);
+        var v0 = AdvSimd.Arm64.ZipLow(ab0.AsInt64(), cd0.AsInt64()).AsSingle();
+        var v1 = AdvSimd.Arm64.ZipHigh(ab0.AsInt64(), cd0.AsInt64()).AsSingle();
+        var v2 = AdvSimd.Arm64.ZipLow(ab1.AsInt64(), cd1.AsInt64()).AsSingle();
+        var v3 = AdvSimd.Arm64.ZipHigh(ab1.AsInt64(), cd1.AsInt64()).AsSingle();
+        if (skip is not null)
+        {
+            v0 += Vector128.LoadUnsafe(ref skip[at]);
+            v1 += Vector128.LoadUnsafe(ref skip[at + stride]);
+            v2 += Vector128.LoadUnsafe(ref skip[at + 2 * stride]);
+            v3 += Vector128.LoadUnsafe(ref skip[at + 3 * stride]);
+        }
+        v0.StoreUnsafe(ref y[at]);
+        v1.StoreUnsafe(ref y[at + stride]);
+        v2.StoreUnsafe(ref y[at + 2 * stride]);
+        v3.StoreUnsafe(ref y[at + 3 * stride]);
     }
 
     /// <summary>

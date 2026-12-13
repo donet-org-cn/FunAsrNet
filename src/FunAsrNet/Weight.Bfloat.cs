@@ -9,12 +9,33 @@ public sealed partial class Weight
 {
     private volatile float[]? _floatValues;
     private volatile ushort[]? _bfloatWords;
+    internal volatile Half[]? HalfStorage;
 
     /// <summary>获取尚未物化的只读紧凑矩阵；外部取得原数组后所有计算均使用该数组。</summary>
     internal ushort[]? BfloatWords => _bfloatWords;
 
     /// <summary>取得实际存储的浮点矩阵，供后端选择无损上传布局。</summary>
-    internal Array? FloatStorage => (Array?)_bfloatWords ?? _floatValues;
+    internal Array? FloatStorage => (Array?)_bfloatWords ?? (Array?)HalfStorage ?? _floatValues;
+
+    /// <summary>仅在回退到 CPU 或显式读取全部权重时展开设备矩阵。</summary>
+    private float[]? MaterializeHalf()
+    {
+        if (HalfStorage is not { } halves)
+        {
+            return _floatValues;
+        }
+        lock (halves)
+        {
+            if (_floatValues is null)
+            {
+                var values = GC.AllocateUninitializedArray<float>(halves.Length);
+                TensorMath.ConvertHalfToSingle(halves, values);
+                _floatValues = values;
+                HalfStorage = null;
+            }
+            return _floatValues;
+        }
+    }
 
     /// <summary>分批读取 FP32 矩阵；首个不能精确压缩的值使整份矩阵切回原始存储。</summary>
     /// <param name="stream">已定位到矩阵起点的模型流。</param>

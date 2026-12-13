@@ -31,7 +31,8 @@ public sealed partial class Weight
     /// 在发布模型前将权重改为交错布局，替换原数组以避免常驻双份权重。
     /// </summary>
     /// <param name="combineScales">计算 Q8 投影时是否先乘权重和激活的缩放值。</param>
-    internal void PrepareInterleaved(bool combineScales = true)
+    /// <param name="inPlace">仅在设备后端独占模型准备阶段对完整分组就地重排。</param>
+    internal void PrepareInterleaved(bool combineScales = true, bool inPlace = false)
     {
         if (Shape.Length != 2 || FloatInterleaved || QuantizedInterleaved)
         {
@@ -65,6 +66,14 @@ public sealed partial class Weight
                 throw new ArgumentException("Q8 interleaving requires complete blocks");
             }
 
+            // 仅在加载模型时对完整四行就地重排，避免额外分配整个词表矩阵。
+            if (inPlace && combineScales && m % 4 == 0 && n is > 0 and <= 4096 && Quantized?.LongLength == (long)n * m && Scales?.Length == Quantized.Length / 32)
+            {
+                ReorderQ8(Quantized, Scales, n);
+                CombineQuantizedScales = true;
+                QuantizedInterleaved = true;
+                return;
+            }
             var packed = new sbyte[checked((m + 3) / 4 * 4 * n)];
             var scales = new float[packed.Length / 32];
             var words = System.Runtime.InteropServices.MemoryMarshal.Cast<sbyte, int>(Quantized.AsSpan());
@@ -94,6 +103,38 @@ public sealed partial class Weight
             Scales = scales;
             CombineQuantizedScales = combineScales;
             QuantizedInterleaved = true;
+        }
+    }
+
+    /// <summary>用四行临时缓冲重排 SDOT 权重及其缩放系数。</summary>
+    /// <param name="values">原始行主序字节。</param>
+    /// <param name="scales">每组的浮点缩放系数。</param>
+    /// <param name="width">每行的输入通道数。</param>
+    private static void ReorderQ8(sbyte[] values, float[] scales, int width)
+    {
+        var words = System.Runtime.InteropServices.MemoryMarshal.Cast<sbyte, int>(values.AsSpan());
+        var scratch = new int[width];
+        var factors = new float[width / 8];
+        int size = width / 4, blocks = width / 32;
+        for (int first = 0; first < words.Length; first += width)
+        {
+            words.Slice(first, width).CopyTo(scratch);
+            scales.AsSpan(first / 8, factors.Length).CopyTo(factors);
+            for (int k = 0; k < size; k++)
+            {
+                int i = first + 4 * k;
+                words[i] = scratch[k];
+                words[i + 1] = scratch[size + k];
+                words[i + 2] = scratch[2 * size + k];
+                words[i + 3] = scratch[3 * size + k];
+            }
+            for (int k = 0; k < blocks; k++)
+            {
+                for (int lane = 0; lane < 4; lane++)
+                {
+                    scales[first / 8 + 4 * k + lane] = factors[lane * blocks + k];
+                }
+            }
         }
     }
 

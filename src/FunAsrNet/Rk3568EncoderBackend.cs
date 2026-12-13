@@ -4,10 +4,10 @@ using static FunAsrNet.RknnNative;
 
 namespace FunAsrNet;
 
-/// <summary>RK3568 编码器投影。复用固定大小的 RKNN 工作区，只缓存可精确表示的 F16 权重。</summary>
-public sealed unsafe class Rk3568EncoderBackend : IFloatComputeBackend, IReluProjectionBackend, IDisposable
+/// <summary>RK3568 与 RK3588 编码器投影。合成加速限 RK3568，编码器仅缓存可精确表示的 F16 权重。</summary>
+public sealed unsafe partial class Rk3568EncoderBackend : IFloatComputeBackend, IReluProjectionBackend, IDisposable
 {
-    private static readonly int[] Tiles = [8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120, 128, 136, 144, 152, 160, 176, 192, 208, 224, 240, 256];
+    private static readonly int[] Tiles = [8, 16, 24, 32, 36, 40, 48, 56, 64, 68, 72, 80, 88, 96, 100, 104, 112, 120, 128, 136, 144, 152, 160, 176, 192, 208, 224, 240, 256];
     private const long WeightLimit = 512L << 20;
     private static readonly bool UncachedWeights = Environment.GetEnvironmentVariable("FUNASRNET_RKNN_UNCACHED_WEIGHTS") == "1";
     private readonly Dictionary<(int Columns, int Rows), Projection> _plans = [];
@@ -23,20 +23,49 @@ public sealed unsafe class Rk3568EncoderBackend : IFloatComputeBackend, IReluPro
     private bool _disposed;
     private long _runs, _weightBytes;
 
+    // 多个识别实例可共用设备。同步编码期间只统计当前线程完成的识别投影。
+    [ThreadStatic]
+    private static long _threadRuns;
+
+    /// <summary>当前同步识别线程已完成的设备矩阵调用次数，排除合成和其他工作线程。</summary>
+    internal static long ThreadRuns => _threadRuns;
+
+    /// <summary>成功同步结果后同时更新本线程与共享设备计数。</summary>
+    private void RecordRun()
+    {
+        _threadRuns++;
+        Interlocked.Increment(ref _runs);
+    }
+
     /// <summary>核对板型和 RKNN 2.3.2 的 ARM64 ABI，避免跨芯片误用打包权重。</summary>
     /// <param name="compensated">启用额外的 F16 残差投影，提升与 CPU 激活的数值一致性。</param>
-    public Rk3568EncoderBackend(bool compensated = true)
+    public Rk3568EncoderBackend(bool compensated = true) : this(compensated, false, 1)
     {
+    }
+
+    /// <summary>按设备树验证芯片类型，使用独立上下文调度输出通道。</summary>
+    /// <param name="compensated">是否使用双分量激活。</param>
+    /// <param name="rk3588">是否请求 RK3588 原生布局。</param>
+    /// <param name="cores">编码器使用的 NPU 核心数。</param>
+    public Rk3568EncoderBackend(bool compensated, bool rk3588, int cores)
+    {
+        if (cores < 1 || cores > (rk3588 ? 3 : 1))
+        {
+            throw new ArgumentOutOfRangeException(nameof(cores));
+        }
+        Cores = cores;
+        IsRk3588 = rk3588;
         _compensated = compensated;
         if (!OperatingSystem.IsLinux() || RuntimeInformation.ProcessArchitecture != Architecture.Arm64
             || sizeof(MatrixInfo) != 64 || sizeof(MatrixAttribute) != 332 || sizeof(TensorMemory) != 40)
         {
-            throw new PlatformNotSupportedException("RK3568 requires Linux ARM64 and the RKNN 2.3.2 ABI.");
+            throw new PlatformNotSupportedException("Rockchip NPU requires Linux ARM64 and a compatible RKNN MatMul ABI.");
         }
         string? compatible = new[] { "/proc/device-tree/compatible", "/sys/firmware/devicetree/base/compatible", "/run/funasrnet-soc-compatible" }.FirstOrDefault(File.Exists);
-        if (compatible is null || !File.ReadAllText(compatible).Split('\0').Contains("rockchip,rk3568"))
+        string chip = rk3588 ? "rk3588" : "rk3568";
+        if (compatible is null || !File.ReadAllText(compatible).Split('\0').Contains("rockchip," + chip))
         {
-            throw new PlatformNotSupportedException("Unable to verify RK3568 from the device-tree compatible property.");
+            throw new PlatformNotSupportedException($"Unable to verify {chip} from the device-tree compatible property.");
         }
         if (Environment.GetEnvironmentVariable("FUNASRNET_RKNN_DRAFT") is { Length: > 0 } path)
         {
@@ -45,7 +74,17 @@ public sealed unsafe class Rk3568EncoderBackend : IFloatComputeBackend, IReluPro
     }
 
     /// <summary>服务健康状态中报告的实际后端。</summary>
-    public string Name => _compensated ? "rk3568-npu-encoder" : "rk3568-npu-encoder-fp16";
+    public string Name => (IsRk3588 ? "rk3588" : "rk3568") + (_compensated ? "-npu-encoder" : "-npu-encoder-fp16");
+    /// <summary>是否以 RK3588 的原生布局运行。</summary>
+    public bool IsRk3588
+    {
+        get;
+    }
+    /// <summary>编码器使用的独立 NPU 核心数。</summary>
+    public int Cores
+    {
+        get;
+    }
     /// <summary>已成功完成的设备矩阵调用数。</summary>
     public long DeviceRuns => Interlocked.Read(ref _runs);
     /// <summary>已缓存的原生布局权重字节数。</summary>
@@ -68,6 +107,10 @@ public sealed unsafe class Rk3568EncoderBackend : IFloatComputeBackend, IReluPro
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
+            if (IsRk3588)
+            {
+                return Project3588(input, frames, weight, bias?.Values, output);
+            }
             var plan = Plan(weight);
             nint matrix = plan.GetWeight(weight, ref _weightBytes);
             if (matrix == 0 || (_compensated && !Rk3568Activation.InRange(input)))
@@ -81,7 +124,7 @@ public sealed unsafe class Rk3568EncoderBackend : IFloatComputeBackend, IReluPro
                 {
                     return false;
                 }
-                Interlocked.Increment(ref _runs);
+                RecordRun();
             }
             return true;
         }
@@ -128,6 +171,10 @@ public sealed unsafe class Rk3568EncoderBackend : IFloatComputeBackend, IReluPro
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
+            if (IsRk3588)
+            {
+                return Relu3588(input, frames, first, firstBias?.Values, second, secondBias?.Values, output);
+            }
             var left = Plan(first);
             var right = Plan(second);
             nint firstMatrix = left.GetWeight(first, ref _weightBytes), secondMatrix = right.GetWeight(second, ref _weightBytes);
@@ -142,28 +189,28 @@ public sealed unsafe class Rk3568EncoderBackend : IFloatComputeBackend, IReluPro
                 return false;
             }
             left.Execute(firstMatrix);
-            Interlocked.Increment(ref _runs);
+            RecordRun();
             if (!Rk3568Activation.ReluRows(left.Output, firstBias?.Values, right.Input, frames, first.Rows))
             {
                 return false;
             }
             right.Execute(secondMatrix);
-            Interlocked.Increment(ref _runs);
+            RecordRun();
             right.ReadOutput(frames, second.Rows, secondBias?.Values, output);
             return true;
         }
     }
 
-    /// <summary>本后端仅处理编码器矩阵，卷积由现有内核负责。</summary>
+    /// <summary>仅处理显式注册的合成模型卷积，其他权重仍由 CPU 处理。</summary>
     /// <param name="input">卷积输入。</param>
     /// <param name="weight">卷积核。</param>
     /// <param name="bias">可选偏置。</param>
     /// <param name="node">卷积属性。</param>
-    /// <param name="output">返回空引用以使用 CPU。</param>
+    /// <param name="output">成功时返回按通道连续的结果。</param>
     public bool TryConvolution(Tensor input, Tensor weight, Tensor? bias, OnnxNode node, out Tensor? output)
     {
         output = null;
-        return false;
+        return _meloWeights is not null && TryMeloConvolution(input, weight, bias, node, out output);
     }
 
     /// <summary>等待当前调用结束并释放全部设备内存。</summary>
@@ -171,52 +218,89 @@ public sealed unsafe class Rk3568EncoderBackend : IFloatComputeBackend, IReluPro
     {
         lock (_gate)
         {
+            _meloWorker?.Dispose();
+            _meloWorker = null;
             foreach (var plan in _plans.Values)
             {
                 plan.Dispose();
             }
             _plans.Clear();
+            foreach (var group in _groups.Values)
+            {
+                group.Dispose();
+            }
+            _groups.Clear();
+            foreach (var worker in _lanes)
+            {
+                worker.Dispose();
+            }
+            _lanes.Clear();
+            _vocabulary?.Dispose();
+            _vocabulary = null;
+            foreach (var plan in _meloPlans.Values)
+            {
+                plan.Dispose();
+            }
+            _meloPlans.Clear();
+            _phaseWeights.Clear();
+            _meloWeights = null;
+            Interlocked.Exchange(ref _meloBytes, 0);
             Interlocked.Exchange(ref _weightBytes, 0);
             _disposed = true;
         }
     }
 
     /// <summary>共享同一内外通道数的固定行块和按权重对象索引的设备缓存。</summary>
-    private sealed class Projection : IDisposable
+    private sealed class Projection : IDisposable, IProjectionJob
     {
         internal ulong Context;
-        private readonly MatrixAttributes[] _attributes = new MatrixAttributes[Tiles.Length];
-        private readonly MatrixShape[] _shapes = new MatrixShape[Tiles.Length];
+        private readonly int[] _tiles;
+        private readonly MatrixAttributes[] _attributes;
+        private readonly MatrixShape[] _shapes;
         private int _current = -1;
-        private readonly nint[] _inputs = new nint[Tiles.Length], _outputs = new nint[Tiles.Length];
+        private readonly nint[] _inputs, _outputs;
         private readonly Dictionary<Weight, nint> _weights = [];
         private readonly bool _compensated;
+        private readonly bool _wide;
 
         /// <summary>一次分配输入和输出，两个 FP16 分量沿行维批处理。</summary>
         /// <param name="k">输入通道数。</param>
         /// <param name="n">输出通道数。</param>
         /// <param name="compensated">是否为残差分量分配额外的矩阵行。</param>
-        internal Projection(int k, int n, bool compensated)
+        /// <param name="tiles">可选的合成分块长度，按升序排列。</param>
+        /// <param name="native">合成卷积是否直接提供四通道交错的输入并接收原生输出。</param>
+        /// <param name="coreMask">RK3588 单核掩码，零沿用 RK3568 布局。</param>
+        internal Projection(int k, int n, bool compensated, int[]? tiles = null, bool native = false, int coreMask = 0)
         {
+            _wide = coreMask != 0;
+            _tiles = tiles ?? Tiles;
+            _attributes = new MatrixAttributes[_tiles.Length];
+            _shapes = new MatrixShape[_tiles.Length];
+            _inputs = new nint[_tiles.Length];
+            _outputs = new nint[_tiles.Length];
             _compensated = compensated;
             int components = compensated ? 2 : 1;
-            var info = new MatrixInfo { Type = 1, BLayout = 1 };
+            var info = new MatrixInfo { Type = 1, BLayout = 1, ACLayout = native ? (short)1 : (short)0 };
             try
             {
-                for (int i = 0; i < Tiles.Length; i++)
+                for (int i = 0; i < _tiles.Length; i++)
                 {
-                    _shapes[i] = new MatrixShape { M = components * Tiles[i], K = k, N = n };
+                    _shapes[i] = new MatrixShape { M = components * _tiles[i], K = k, N = n };
                 }
                 fixed (MatrixShape* shapes = _shapes)
                 fixed (MatrixAttributes* attributes = _attributes)
                 {
-                    Success(rknn_matmul_create_dynamic_shape(out Context, ref info, Tiles.Length, shapes, attributes), "create dynamic encoder projection");
+                    Success(rknn_matmul_create_dynamic_shape(out Context, ref info, _tiles.Length, shapes, attributes), "create dynamic encoder projection");
                 }
-                for (int i = 0; i < Tiles.Length; i++)
+                if (_wide)
+                {
+                    Success(rknn_matmul_set_core_mask(Context, coreMask), "pin RK3588 NPU core");
+                }
+                for (int i = 0; i < _tiles.Length; i++)
                 {
                     ref var attr = ref _attributes[i];
-                    if (attr.A.Size != components * Tiles[i] * k * sizeof(Half) || attr.B.Size != k * n * sizeof(Half)
-                        || attr.C.Size != components * Tiles[i] * n * sizeof(float))
+                    if (attr.A.Size != components * _tiles[i] * k * sizeof(Half) || attr.B.Size != k * n * sizeof(Half)
+                        || attr.C.Size != components * _tiles[i] * n * sizeof(float))
                     {
                         throw new InvalidDataException("Unsupported RK3568 native matrix strides.");
                     }
@@ -248,10 +332,12 @@ public sealed unsafe class Rk3568EncoderBackend : IFloatComputeBackend, IReluPro
             return memory;
         }
 
-        /// <summary>按芯片原生八行、十六列小块打包，只接受无损的权重转换。</summary>
+        /// <summary>按芯片原生通道块打包，识别路径只接受无损的权重转换。</summary>
         /// <param name="weight">来自当前模型的只读权重。</param>
         /// <param name="cachedBytes">后端全部形状的权重缓存用量。</param>
-        internal nint GetWeight(Weight weight, ref long cachedBytes)
+        /// <param name="roundMelo">仅对明确选择混合精度合成的卷积核执行半精度舍入。</param>
+        /// <param name="start">设备负责的首个输出通道。</param>
+        internal nint GetWeight(Weight weight, ref long cachedBytes, bool roundMelo = false, int start = 0)
         {
             if (_weights.TryGetValue(weight, out nint cached))
             {
@@ -266,24 +352,31 @@ public sealed unsafe class Rk3568EncoderBackend : IFloatComputeBackend, IReluPro
             try
             {
                 Half* packed = (Half*)((TensorMemory*)memory)->Address;
-                int k = weight.Columns;
-                var rows = new float[8 * k];
-                for (int channel = 0; channel < weight.Rows; channel += 8)
+                int k = _shapes[0].K, lanes = _wide ? 16 : 8, columns = _wide ? 32 : 16;
+                int end = start + _shapes[0].N;
+                if (start < 0 || end > weight.Rows || weight.Columns > k || _shapes[0].N % lanes != 0 || k % columns != 0)
                 {
-                    for (int lane = 0; lane < 8; lane++)
+                    throw new InvalidDataException("Unexpected Rockchip weight dimensions.");
+                }
+                var rows = new float[lanes * k];
+                var rounded = new Half[rows.Length];
+                for (int channel = start; channel < end; channel += lanes)
+                {
+                    for (int lane = 0; lane < lanes; lane++)
                     {
-                        weight.CopyRow(channel + lane, rows.AsSpan(lane * k, k));
+                        weight.CopyRow(channel + lane, rows.AsSpan(lane * k, weight.Columns));
                     }
-                    for (int col = 0; col < k; col += 16)
+                    if (!(roundMelo ? Rk3568Activation.TryWriteHalf(rows, rounded) : Rk3568Activation.TryWriteWeight(rows, rounded)))
                     {
-                        for (int lane = 0; lane < 8; lane++)
+                        _weights.Add(weight, 0);
+                        return 0;
+                    }
+                    for (int col = 0; col < k; col += columns)
+                    {
+                        for (int lane = 0; lane < lanes; lane++)
                         {
-                            int offset = channel * k + col * 8 + lane * 16;
-                            if (!Rk3568Activation.TryWriteWeight(rows.AsSpan(lane * k + col, 16), new Span<Half>(packed + offset, 16)))
-                            {
-                                _weights.Add(weight, 0);
-                                return 0;
-                            }
+                            int offset = (channel - start) * k + col * lanes + lane * columns;
+                            rounded.AsSpan(lane * k + col, columns).CopyTo(new Span<Half>(packed + offset, columns));
                         }
                     }
                 }
@@ -330,6 +423,44 @@ public sealed unsafe class Rk3568EncoderBackend : IFloatComputeBackend, IReluPro
             return true;
         }
 
+        private nint _secondInput;
+        private nint _secondOutput;
+        private bool _alternateBound;
+
+        /// <summary>为最长的固定行块准备另一对映射，尾块继续走原路径。</summary>
+        internal void PrepareSecond()
+        {
+            _secondInput = _secondInput == 0 ? Allocate(_attributes[^1].A.Size) : _secondInput;
+            _secondOutput = _secondOutput == 0 ? Allocate(_attributes[^1].C.Size) : _secondOutput;
+        }
+
+        /// <summary>副缓冲仅用于整块。</summary>
+        internal Span<Half> OtherInput => new((void*)((TensorMemory*)_secondInput)->Address, checked((int)_attributes[^1].A.Size / sizeof(Half)));
+
+        /// <summary>上一轮副缓冲的同步输出。</summary>
+        internal ReadOnlySpan<float> OtherOutput => new((void*)((TensorMemory*)_secondOutput)->Address, checked((int)_attributes[^1].C.Size / sizeof(float)));
+
+        /// <summary>绑定独立的输入和输出后执行。只允许在后端锁保护下串行提交。</summary>
+        /// <param name="matrix">已经转换为设备布局的权重。</param>
+        /// <param name="alternate">是否使用用于流水执行的第二组映射。</param>
+        public void Execute(nint matrix, bool alternate = false)
+        {
+            int slot = _current;
+            ref var attr = ref _attributes[slot];
+            nint input = alternate ? _secondInput : _inputs[slot];
+            nint output = alternate ? _secondOutput : _outputs[slot];
+            if (_alternateBound != alternate)
+            {
+                Success(rknn_matmul_set_io_mem(Context, output, ref attr.C), "bind RKNN output");
+                _alternateBound = alternate;
+            }
+            Success(rknn_matmul_set_io_mem(Context, matrix, ref attr.B), "bind RKNN weight");
+            Success(rknn_mem_sync(Context, input, 1), "upload RKNN activation");
+            Success(rknn_matmul_set_io_mem(Context, input, ref attr.A), "prepare RKNN input");
+            Success(rknn_matmul_run(Context), "execute RKNN projection");
+            Success(rknn_mem_sync(Context, output, 2), "download RKNN projection");
+        }
+
         /// <summary>当前设备形状的可写 FP16 输入。</summary>
         internal Span<Half> Input => new((void*)((TensorMemory*)_inputs[_current])->Address, checked((int)_attributes[_current].A.Size / sizeof(Half)));
 
@@ -340,13 +471,13 @@ public sealed unsafe class Rk3568EncoderBackend : IFloatComputeBackend, IReluPro
         /// <param name="rows">有效帧数。</param>
         internal int SelectRows(int rows)
         {
-            int slot = Array.BinarySearch(Tiles, rows);
+            int slot = Array.BinarySearch(_tiles, rows);
             if (slot < 0)
             {
                 slot = ~slot;
             }
             ref var attr = ref _attributes[slot];
-            int tile = Tiles[slot];
+            int tile = _tiles[slot];
             if (_current != slot)
             {
                 if (_inputs[slot] == 0)
@@ -359,22 +490,10 @@ public sealed unsafe class Rk3568EncoderBackend : IFloatComputeBackend, IReluPro
                 }
                 Success(rknn_matmul_set_dynamic_shape(Context, ref _shapes[slot]), "select encoder row count");
                 Success(rknn_matmul_set_io_mem(Context, _outputs[slot], ref attr.C), "bind encoder output");
+                _alternateBound = false;
                 _current = slot;
             }
             return tile;
-        }
-
-        /// <summary>同步已准备好的激活，并执行一次设备矩阵乘法。</summary>
-        /// <param name="matrix">已经转换为设备布局的权重。</param>
-        internal void Execute(nint matrix)
-        {
-            int slot = _current;
-            ref var attr = ref _attributes[slot];
-            Success(rknn_matmul_set_io_mem(Context, matrix, ref attr.B), "bind encoder weight");
-            Success(rknn_mem_sync(Context, _inputs[slot], 1), "upload encoder activation");
-            Success(rknn_matmul_set_io_mem(Context, _inputs[slot], ref attr.A), "prepare encoder input");
-            Success(rknn_matmul_run(Context), "execute encoder projection");
-            Success(rknn_mem_sync(Context, _outputs[slot], 2), "download encoder projection");
         }
 
         /// <summary>把有效的结果行和偏置写入调用方缓冲。</summary>
@@ -382,11 +501,32 @@ public sealed unsafe class Rk3568EncoderBackend : IFloatComputeBackend, IReluPro
         /// <param name="n">输出通道数。</param>
         /// <param name="bias">可选的通道偏置。</param>
         /// <param name="output">行主序结果。</param>
-        internal void ReadOutput(int rows, int n, float[]? bias, Span<float> output)
+        /// <param name="stride">目标整行跨度，为零时取当前输出宽度。</param>
+        /// <param name="start">当前核心负责的起始通道。</param>
+        internal void ReadOutput(int rows, int n, float[]? bias, Span<float> output, int stride = 0, int start = 0)
         {
-            int tile = Tiles[_current];
+            int tile = _tiles[_current];
+            stride = stride == 0 ? n : stride;
             ref float high = ref MemoryMarshal.GetReference(Output);
-            ref float target = ref MemoryMarshal.GetReference(output);
+            ref float target = ref output[start];
+            // 标准 FP16 路径每次读回 16 个通道，避免重复检查偏置和补偿分支。
+            if (!_compensated && bias is not null && n % 16 == 0)
+            {
+                for (int row = 0; row < rows; row++)
+                {
+                    ref float destination = ref output[row * stride + start];
+                    for (int col = 0; col < n; col += 16)
+                    {
+                        nuint at = (nuint)(row * n + col);
+                        ref float add = ref bias[start];
+                        (Vector128.LoadUnsafe(ref high, at) + Vector128.LoadUnsafe(ref add, (nuint)col)).StoreUnsafe(ref destination, (nuint)col);
+                        (Vector128.LoadUnsafe(ref high, at + 4) + Vector128.LoadUnsafe(ref add, (nuint)(col + 4))).StoreUnsafe(ref destination, (nuint)(col + 4));
+                        (Vector128.LoadUnsafe(ref high, at + 8) + Vector128.LoadUnsafe(ref add, (nuint)(col + 8))).StoreUnsafe(ref destination, (nuint)(col + 8));
+                        (Vector128.LoadUnsafe(ref high, at + 12) + Vector128.LoadUnsafe(ref add, (nuint)(col + 12))).StoreUnsafe(ref destination, (nuint)(col + 12));
+                    }
+                }
+                return;
+            }
             for (int row = 0; row < rows; row++)
             {
                 for (int col = 0; col < n; col += 4)
@@ -399,9 +539,9 @@ public sealed unsafe class Rk3568EncoderBackend : IFloatComputeBackend, IReluPro
                     }
                     if (bias is not null)
                     {
-                        result += Vector128.LoadUnsafe(ref bias[0], (nuint)col);
+                        result += Vector128.LoadUnsafe(ref bias[start], (nuint)col);
                     }
-                    result.StoreUnsafe(ref target, at);
+                    result.StoreUnsafe(ref target, (nuint)(row * stride + col));
                 }
             }
         }
@@ -412,6 +552,14 @@ public sealed unsafe class Rk3568EncoderBackend : IFloatComputeBackend, IReluPro
             if (Context == 0)
             {
                 return;
+            }
+            if (_secondInput != 0)
+            {
+                _ = rknn_destroy_mem(Context, _secondInput);
+            }
+            if (_secondOutput != 0)
+            {
+                _ = rknn_destroy_mem(Context, _secondOutput);
             }
             foreach (nint buffer in _weights.Values)
             {

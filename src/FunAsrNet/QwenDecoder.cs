@@ -16,7 +16,7 @@ public sealed class QwenDecoder
     private readonly float[] _ropeCos, _ropeSin;
     private readonly Weight[][] _qkvWeights, _gateUpWeights;
     private int _position;
-    private int _cachedPrefixLength;
+    private int[]? _cachedPrefix;
     private int _cacheFrames;
     /// <summary>所有相关投影均支持单行与多行一致的 ARM 分组点积。</summary>
     internal bool CanVerifyDraft
@@ -60,7 +60,7 @@ public sealed class QwenDecoder
             {
                 if (w.Quantized is not null && w.Name != "token_embd.weight")
                 {
-                    w.PrepareInterleaved();
+                    w.PrepareInterleaved(inPlace: math.FloatBackend is Rk3568EncoderBackend);
                 }
             }
         }
@@ -131,27 +131,29 @@ public sealed class QwenDecoder
     /// <summary>
     /// 重置解码位置和 KV 历史，开始一次独立识别。
     /// </summary>
-    public void Reset() => _position = 0;
+    public void Reset()
+    {
+        _position = 0;
+        _cachedPrefix = null;
+    }
     /// <summary>
     /// 计算并缓存固定提示词前缀，减少每次识别的重复解码。
     /// </summary>
     /// <param name="tokens">按序排列的 token ID。</param>
-    internal void CachePrefix(int[] tokens)
+    /// <param name="cancellationToken">切换热词时允许取消预填充。</param>
+    internal void CachePrefix(int[] tokens, CancellationToken cancellationToken)
     {
-        if (_cachedPrefixLength != 0)
+        if (_cachedPrefix is not null && tokens.AsSpan().SequenceEqual(_cachedPrefix))
         {
-            throw new InvalidOperationException("Prefix is already cached");
+            _position = tokens.Length;
+            return;
         }
 
+        // 先清空标记，防止取消后误用尚未写完整的 KV。每个工作上下文最多保留一个前缀。
         Reset();
-        Decode(Embed(tokens), tokens.Length, false);
-        _cachedPrefixLength = tokens.Length;
+        Forward(Embed(tokens), tokens.Length, 0, true, cancellationToken);
+        _cachedPrefix = tokens;
     }
-
-    /// <summary>
-    /// 恢复固定前缀对应的 KV 缓存与解码位置。
-    /// </summary>
-    internal void RestorePrefix() => _position = _cachedPrefixLength;
     /// <summary>
     /// 根据 token ID 读取解码器嵌入向量。
     /// </summary>
@@ -178,12 +180,21 @@ public sealed class QwenDecoder
     public float[] Decode(float[] embeddings, int frames, bool outputLogits = true) =>
         Forward(embeddings, frames, outputLogits ? 1 : 0, true);
 
+    /// <summary>可在解码层间取消的单行词表计算。</summary>
+    /// <param name="embeddings">当前输入嵌入。</param>
+    /// <param name="frames">输入行数。</param>
+    /// <param name="cancellationToken">已断开或过期请求的取消令牌。</param>
+    /// <returns>最后一行的完整词表分数。</returns>
+    internal float[] Decode(float[] embeddings, int frames, CancellationToken cancellationToken) =>
+        Forward(embeddings, frames, 1, true, cancellationToken);
+
     /// <summary>执行因果解码。核验草稿时从最后若干个位置同时读取完整的原模型词表。</summary>
     /// <param name="embeddings">连续的输入嵌入。</param>
     /// <param name="frames">输入行数。</param>
     /// <param name="logitRows">末尾需要计算词表分数的行数。</param>
     /// <param name="emit">普通解码立即通知观察者，批核验由调用方逐行通知。</param>
-    private float[] Forward(float[] embeddings, int frames, int logitRows, bool emit)
+    /// <param name="cancellationToken">在各层之间检查的取消令牌。</param>
+    private float[] Forward(float[] embeddings, int frames, int logitRows, bool emit, CancellationToken cancellationToken = default)
     {
         if (frames < 1 || embeddings.Length != frames * _width || _position + frames > _capacity)
         {
@@ -205,6 +216,7 @@ public sealed class QwenDecoder
 
         for (int layer = 0; layer < _layers; ++layer)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             string p = $"blk.{layer}.";
             float[] h = Norm(x, _width, p + "attn_norm.weight");
             var projections = _math.LinearMany(h, frames, _qkvWeights[layer]);
@@ -322,6 +334,7 @@ public sealed class QwenDecoder
         var lastInput = last;
         last = Norm(last, _width, "output_norm.weight");
         TensorWorkspace.Release(lastInput);
+        cancellationToken.ThrowIfCancellationRequested();
         var logits = Linear(last, logitRows, _model.Tensors.ContainsKey("output.weight") ? "output.weight" : "token_embd.weight");
         TensorWorkspace.Release(last);
         if (emit)
@@ -338,8 +351,9 @@ public sealed class QwenDecoder
     /// <param name="maxTokens">本次识别的 token 上限。</param>
     /// <param name="observe">是否把实际贪心步骤的词表分数交给观察者。</param>
     /// <param name="predictions">批次内每个位置的贪心候选，首个错误后的内容只可用于下次推测。</param>
+    /// <param name="cancellationToken">请求取消令牌。</param>
     /// <returns>遇到结束标记或达到上限时返回真。</returns>
-    internal bool Verify(float[] input, ReadOnlySpan<int> proposal, List<int> tokens, int maxTokens, bool observe, Span<int> predictions)
+    internal bool Verify(float[] input, ReadOnlySpan<int> proposal, List<int> tokens, int maxTokens, bool observe, Span<int> predictions, CancellationToken cancellationToken = default)
     {
         int prefix = input.Length / _width;
         if (!CanVerifyDraft || prefix <= 0 || input.Length != prefix * _width || _position + prefix > _capacity)
@@ -360,7 +374,7 @@ public sealed class QwenDecoder
             }
             TensorWorkspace.Release(input);
         }
-        var batch = Forward(combined, prefix + count, count + 1, false);
+        var batch = Forward(combined, prefix + count, count + 1, false, cancellationToken);
         TensorWorkspace.Release(combined);
         int vocab = _model["output.weight"].Rows;
         try

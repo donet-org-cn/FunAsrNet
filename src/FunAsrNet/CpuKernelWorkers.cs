@@ -3,7 +3,7 @@ using System.Diagnostics;
 
 namespace FunAsrNet;
 // 复用同步线程组；相邻算子间短暂轮询以减少唤醒开销，
-// 空闲超过 5 ms 后休眠，避免无请求时持续占用 CPU。
+// 普通计算最多轮询 5 ms，交接给设备的任务完成后直接等待唤醒。
 /// <summary>
 /// 复用同步算子线程组；短时间轮询后休眠，避免空闲服务持续占用 CPU。
 /// </summary>
@@ -19,6 +19,7 @@ internal sealed class CpuKernelWorkers
     private Action<int>? _body;
     private Exception? _error;
     private int _count, _sequence, _remaining;
+    private volatile bool _shortWait;
     private readonly bool _dynamic = Environment.GetEnvironmentVariable("FUNASRNET_DYNAMIC_WORKERS") == "1";
     private WorkBatch? _batch;
 
@@ -129,7 +130,7 @@ internal sealed class CpuKernelWorkers
         int seen = 0;
         while (true)
         {
-            long idleUntil = Stopwatch.GetTimestamp() + Stopwatch.Frequency / 200;
+            long idleUntil = Stopwatch.GetTimestamp() + (_shortWait ? 0 : Stopwatch.Frequency / 200);
             int sequence;
             while ((sequence = Volatile.Read(ref _sequence)) == seen)
             {
@@ -173,7 +174,8 @@ internal sealed class CpuKernelWorkers
     /// </summary>
     /// <param name="count">需要处理的元素或任务数量。</param>
     /// <param name="body">对分配到的索引执行的同步操作。</param>
-    public void For(int count, Action<int> body)
+    /// <param name="shortWait">准备交由设备计算时减少空闲轮询。</param>
+    public void For(int count, Action<int> body, bool shortWait = false)
     {
         if (_inside)
         {
@@ -193,6 +195,7 @@ internal sealed class CpuKernelWorkers
                 batch = new WorkBatch(body, count, _wake.Length + 1);
                 Volatile.Write(ref _batch, batch);
             }
+            _shortWait = shortWait;
             _body = body;
             _count = count;
             _error = null;

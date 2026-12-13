@@ -87,7 +87,7 @@ public sealed partial class TensorMath
                     Softmax(scores.Slice(0, frames));
                     AttentionValues(scores.Slice(0, frames), values, h * frames * size, size, output.AsSpan(at, size), true);
                 }
-            });
+            }, ShortWait || FloatBackend is Rk3568EncoderBackend);
         return output;
     }
 
@@ -196,6 +196,18 @@ public sealed partial class TensorMath
             }
         }
 
+        // 相邻两两相加，与 ARM64 的 Vector128.Sum 保持相同的归约顺序。
+        if (channel == size && frames >= 4)
+        {
+            var ab = AdvSimd.Arm64.AddPairwise(a00 + b00, a01 + b01);
+            var cd = AdvSimd.Arm64.AddPairwise(a02 + b02, a03 + b03);
+            var ef = AdvSimd.Arm64.AddPairwise(a10 + b10, a11 + b11);
+            var gh = AdvSimd.Arm64.AddPairwise(a12 + b12, a13 + b13);
+            var scale = Vector128.Create(divisor);
+            (AdvSimd.Arm64.AddPairwise(ab, cd) / scale).CopyTo(scores);
+            (AdvSimd.Arm64.AddPairwise(ef, gh) / scale).CopyTo(scores[frames..]);
+            return;
+        }
         float s00 = Vector128.Sum(a00 + b00);
         for (int c = channel; c < size; ++c)
         {

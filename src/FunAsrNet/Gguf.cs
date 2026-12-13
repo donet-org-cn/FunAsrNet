@@ -40,7 +40,14 @@ public sealed class Gguf
     /// 读取 GGUF v2/v3 元数据和张量；维度采用最内层优先的 GGML 顺序。
     /// </summary>
     /// <param name="path">输入或输出文件的路径。</param>
-    public Gguf(string path)
+    public Gguf(string path) : this(path, false)
+    {
+    }
+
+    /// <summary>可选保留编码器的原始半精度矩阵，以减少设备推理时的主机常驻内存。</summary>
+    /// <param name="path">模型文件路径。</param>
+    /// <param name="compactEncoder">仅延后展开原始 F16 编码器投影权重。</param>
+    public Gguf(string path, bool compactEncoder)
     {
         bool compactProjection = System.Runtime.Intrinsics.X86.Avx2.IsSupported
             && Environment.GetEnvironmentVariable("FUNASRNET_BF16_CACHE") != "0"
@@ -120,6 +127,13 @@ public sealed class Gguf
                     weight.Values = GC.AllocateUninitializedArray<float>(count);
                     stream.ReadExactly(MemoryMarshal.AsBytes(weight.Values.AsSpan()));
                 }
+            }
+            else if (d.Type == 1 && compactEncoder && d.Shape.Length == 2 && count >= 65536
+                && (d.Name.StartsWith("audio_encoder.", StringComparison.Ordinal) || d.Name.StartsWith("audio_adaptor.", StringComparison.Ordinal)))
+            {
+                var halves = GC.AllocateUninitializedArray<Half>(count);
+                stream.ReadExactly(MemoryMarshal.AsBytes(halves.AsSpan()));
+                weight.HalfStorage = halves;
             }
             else if (d.Type == 1)
             {
@@ -293,9 +307,10 @@ public sealed partial class Weight(string name, int[] shape)
     /// </summary>
     public float[]? Values
     {
-        get => _floatValues ?? MaterializeBfloat();
+        get => _floatValues ?? MaterializeHalf() ?? MaterializeBfloat();
         internal set
         {
+            HalfStorage = null;
             _bfloatWords = null;
             _floatValues = value;
         }
@@ -348,6 +363,11 @@ public sealed partial class Weight(string name, int[] shape)
             return;
         }
 
+        if (HalfStorage is { } halves)
+        {
+            TensorMath.ConvertHalfToSingle(halves.AsSpan(index * Columns, Columns), destination[..Columns]);
+            return;
+        }
         if (BfloatWords is { } words)
         {
             ExpandBfloat(words.AsSpan(index * Columns, Columns), destination[..Columns]);

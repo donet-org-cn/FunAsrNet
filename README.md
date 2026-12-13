@@ -1,6 +1,6 @@
 # FunAsrNet
 
-简体中文 · [English](README.en.md) · .NET 10+ · [发布说明](doc/releases/1.1.0.md) · [Apache-2.0](LICENSE)
+简体中文 · [English](README.en.md) · .NET 10+ · [发布说明](doc/releases/1.2.0.md) · [Apache-2.0](LICENSE)
 
 **在 .NET 应用中使用普通话识别、中文语音合成和电话音频处理，默认推理由纯 C# 完成。**
 
@@ -14,12 +14,12 @@ FunAsrNet 是基于固定 [QwenAudio/Fun-ASR](https://github.com/QwenAudio/Fun-A
 |---|---|
 | 语音识别 | WAV/PCM 普通话转写；固定 F16/FP32 编码器与 Qwen3 Q8_0/FP32 解码器 |
 | 实时展示 | WebSocket、VAD 切句、滑动窗口预览、结果修订和过期预览取消 |
-| 中文语音合成 | Huayan 1 位、AISHELL3 174 位发音人；两模型安装后合计 175 位；支持语速、音量、采样率和格式 |
+| 中文语音合成 | 华严、可选 44.1 kHz MeloTTS 中英女声、AISHELL3 174 位发音人。支持语速、音量、采样率和格式 |
 | 电话音频 | PCM16、G.711 PCMA/PCMU、重采样，可接入自有 SIP/PJSIP 媒体层 |
 | CPU 加速 | x64 AVX2/FMA/AVX-VNNI、ARM64 NEON/SDOT，以及不支持对应指令时的回退 |
 | 可选 GPU | Vulkan FP32 矩阵、卷积和长序列注意力，保留原 Q8_0 投影；按形状和设备特性选择内核 |
-| RK3568（可选） | RKNN 2.3.2 加速编码器。可选的普通话候选层也在 NPU 上运行，CPU 使用 NEON/SDOT 和原 Q8_0 解码器逐词核验。华严合成使用 ARM64 分块 FP32 卷积。[解码优化与快语实测](doc/rk3568-decoder.md) · [识别与合成](doc/rk3568-speech.md) · [NPU 模式与精度](doc/rk3568-npu.md) |
-| 服务与示例 | HTTP/WebSocket 接口、浏览器麦克风转写、上传 WAV、TTS 播放与下载 |
+| RK3568 / RK3588（可选） | 使用 RKNN 2.3.2 运行编码器投影和可选的普通话候选层。Q8_0 解码词表可在 NPU 和 ARM64 SDOT 间按块分工，保留完整词表。RK3588 支持多核调度。[两款板卡的配置与实测](doc/rockchip-asr-npu.md) · [RK3568 网页转写负载和停录延迟](doc/rk3568-stream-scheduling.md) · [解码与快语](doc/rk3568-decoder.md) · [识别与合成](doc/rk3568-speech.md) · [精度](doc/rk3568-npu.md) |
+| 服务与示例 | HTTP/WebSocket 接口、麦克风连续转写、长 WAV 分段回传、TTS 播放与下载 |
 | 会话管理 | 只读权重共享、独立会话工作区、有界队列、配额、取消和池缓冲 |
 
 ## 优势与限制
@@ -31,7 +31,7 @@ FunAsrNet 是基于固定 [QwenAudio/Fun-ASR](https://github.com/QwenAudio/Fun-A
 | 性能 | 已优化矩阵、特征、解码、权重加载、分组投影与缓冲复用 | 最近同批 GPU/TTS 原版对照仍有差距；首次请求、长语料与多路负载需单独测量 |
 | 精度 | 支持 BF16/FP32 原始权重无损展开为 FP32 GGUF；性能对照保持权重量化级别 | 沿用 F16 KV 缓存；GPU 浮点归约不保证与 CPU 逐位相同；FP32 权重占用更多内存 |
 | 实时与电话集成 | 提供 VAD、预览、队列及音频编解码接口 | 实时识别基于切句与重新编码；未实现逐帧增量编码、SIP 信令、RTP 抖动缓冲或 AEC |
-| 平台与语言 | Windows x64、Linux ARM64 和 RK3568 NPU 有实机记录 | 普通话是当前验证范围，其他语言、macOS 和其他加速设备需独立验收 |
+| 平台与语言 | Windows x64、Linux ARM64、RK3568 和 RK3588 NPU 有实机记录 | 普通话是当前验证范围，其他语言、macOS 和其他加速设备需独立验收 |
 
 TTS 暂无独立音高、情绪或声音克隆接口。多音字、人名、真实通话准确率和持续并发容量需要用业务语料验收。一个模型实例须串行调用；增加会话数量不代表吞吐线性增加。
 
@@ -39,10 +39,10 @@ TTS 暂无独立音高、情绪或声音克隆接口。多音字、人名、真�
 
 ### 安装与模型
 
-安装核心包 [FunAsrNet](https://www.nuget.org/packages/FunAsrNet/1.1.0)，使用 GPU 时再安装 [FunAsrNet.Vulkan](https://www.nuget.org/packages/FunAsrNet.Vulkan/1.1.0)。
+安装核心包 [FunAsrNet](https://www.nuget.org/packages/FunAsrNet/1.2.0)，使用 GPU 时再安装 [FunAsrNet.Vulkan](https://www.nuget.org/packages/FunAsrNet.Vulkan/1.2.0)。
 
 ```shell
-dotnet add package FunAsrNet --version 1.1.0
+dotnet add package FunAsrNet --version 1.2.0
 ```
 
 最低运行时为 .NET 10，已做 .NET 11 正确性回归。**模型不包含在 NuGet 包内。** 按[模型清单与 SHA-256](doc/models.md)准备权重和资产；原始权重导出见[精度与转换说明](doc/cpu-gpu-original-20261111.md)。
@@ -68,7 +68,7 @@ Console.WriteLine(result.Text);
 安装扩展包，并在首次推理前为上面的实例设置后端：
 
 ```shell
-dotnet add package FunAsrNet.Vulkan --version 1.1.0
+dotnet add package FunAsrNet.Vulkan --version 1.2.0
 ```
 
 ```csharp
@@ -91,7 +91,15 @@ var speech = tts.Synthesize("您好，欢迎致电。", speed: 1, seed: 1);
 AudioFile.WriteWave("speech.wav", speech, tts.NativeSampleRate);
 ```
 
-AISHELL3 多发音人配置、输出格式及参数见 [TTS 文档](doc/tts.md)。
+三套模型装齐后，示例页可以直接试听六个声音，也可以搜索 174 位 AISHELL3 普通话发音人。[TTS 文档](doc/tts.md) 介绍了模型配置、输出格式和参数。
+
+纯 CPU 运行无需 RKNN。RK3568 上可设置 `Speech__AsrBackend=rk3568-fp16` 和 `Speech__MeloNpu=true`，在网页切换 MeloTTS 的 NPU 波形加速与 CPU 原精度。加速使用原始 ONNX 和板端 `librknnrt.so`，无需转换为 `.rknn`。接口客户端通过 `"useNpu":true` 启用加速。[长录音停录等待与字错率](doc/rk3568-live.md) · [多音色实测与 CPU、NPU 负载](doc/rk3568-voices.md)
+
+## 1.2.0 板端实测
+
+在 RK3588 上转写 6 秒样例，4 线程纯 CPU 耗时中位数为 0.904 秒。使用 2 个 CPU 线程和 3 核 NPU 时，两批中位数为 1.249 秒和 1.391 秒，进程占整机 CPU 约 18%。[速度与负载](doc/benchmarks/20261213-rk3588/README.md)
+
+在 RK3568 上实时回放 70.47 秒讲课录音，三轮停录等待中位数为 2.170 秒。[网页转写与精度](doc/rk3568-stream-scheduling.md) · [多音色与合成耗时](doc/rk3568-voices.md)
 
 ## 1.1.0 性能实测
 
